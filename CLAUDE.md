@@ -66,3 +66,9 @@ Never `pkill -f` a pattern that also matches your own shell command — kill by 
 - Validate all input with zod; enforce permissions server-side.
 - Keep functions DB-injectable and add tests in `tests/` (`logic.test.ts` pure, `db.test.ts` DB, `auth.test.ts` Better Auth flow).
 - Branch per issue, open a PR, reference the issue (`Closes #N`).
+
+## Code review（PR 前審查）
+
+開 PR 或 merge 前，依照 `pr-review-gate` skill：用乾淨 context（subagent 或另一個 session，不是寫 code 的同一段對話）跑 `/code-review`，只處理正確性 bug 與安全性問題，不管風格；有發現就修完再審，直到沒有剩下問題。
+
+- 審查通過後由 Claude 自己 merge，並回報 Jeremy：PR 連結、抓到並修掉了什麼。
