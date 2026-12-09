@@ -72,3 +72,7 @@ Never `pkill -f` a pattern that also matches your own shell command — kill by 
 開 PR 或 merge 前，依照 `pr-review-gate` skill：用乾淨 context（subagent 或另一個 session，不是寫 code 的同一段對話）跑 `/code-review`，只處理正確性 bug 與安全性問題，不管風格；有發現就修完再審，直到沒有剩下問題。
 
 - 審查通過後由 Claude 自己 merge，並回報 Jeremy：PR 連結、抓到並修掉了什麼。
+
+## Issue worker（自動清 issue）
+
+排程跑 issue 時，完整照 `docs/ISSUE_WORKER.md`（時段、每輪上限、測試、衍生 issue、needs-grill、proposal 規則都在裡面）。
