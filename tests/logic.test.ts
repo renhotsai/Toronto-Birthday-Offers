@@ -194,3 +194,15 @@ describe("authBaseURL", () => {
     });
   });
 });
+
+describe("log", () => {
+  it("writes one JSON line with level, message and error details", async () => {
+    const { log, errorFields } = await import("@/lib/log");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    log("error", "boom", { action: "vote", ...errorFields(new Error("db down", { cause: "timeout" })) });
+    const line = JSON.parse(String(spy.mock.calls[0]?.[0]));
+    spy.mockRestore();
+    expect(line).toMatchObject({ level: "error", msg: "boom", action: "vote", message: "db down", cause: "timeout" });
+    expect(line.stack).toContain("db down");
+  });
+});
