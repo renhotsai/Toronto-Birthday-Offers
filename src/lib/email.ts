@@ -1,4 +1,5 @@
 import "server-only";
+import { log } from "./log";
 
 // Sends through Resend when RESEND_API_KEY is set; otherwise logs the email (local development).
 export async function sendEmail({ to, subject, html, text }: { to: string; subject: string; html: string; text: string }) {
@@ -12,5 +13,8 @@ export async function sendEmail({ to, subject, html, text }: { to: string; subje
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "onboarding@resend.dev", to, subject, html, text }),
   });
-  if (!res.ok) throw new Error(`Email send failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) {
+    log("error", "email send failed", { status: res.status }); // no recipient or body: personal data
+    throw new Error(`Email send failed: ${res.status} ${await res.text()}`);
+  }
 }

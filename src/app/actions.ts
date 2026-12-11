@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { userRole } from "@/db/schema";
 import { getBrandById, listBrandBranches } from "@/lib/data";
+import { errorFields, log } from "@/lib/log";
 import * as m from "@/lib/mutations";
 import { lookupPlace, searchPlaces, type Place } from "@/lib/nominatim";
 import { OverpassError, previewBrandStores, type BrandPreview } from "@/lib/osm";
@@ -26,18 +27,25 @@ export type ActionResult<T = undefined> =
 // An OSM service (Nominatim / Overpass) is down, slow or refusing us.
 class UnavailableError extends Error {}
 
-async function run<T>(fn: () => Promise<T>, { revalidate = true } = {}): Promise<ActionResult<T>> {
+async function run<T>(action: string, fn: () => Promise<T>, { revalidate = true } = {}): Promise<ActionResult<T>> {
+  const start = Date.now();
+  const done = (result: ActionResult<T>, err?: unknown) => {
+    const ms = Date.now() - start;
+    if (result.ok) log("info", "action ok", { action, ms });
+    else if (result.error === "generic") log("error", "action failed", { action, ms, ...errorFields(err) });
+    else log("warn", "action rejected", { action, ms, code: result.error, ...(result.error === "unavailable" ? errorFields(err) : {}) });
+    return result;
+  };
   try {
     const data = await fn();
     if (revalidate) revalidatePath("/[lang]", "layout");
-    return { ok: true, data };
+    return done({ ok: true, data });
   } catch (err) {
-    if (err instanceof AuthError) return { ok: false, error: err.code };
-    if (err instanceof m.MutationError) return { ok: false, error: err.code };
-    if (err instanceof UnavailableError || err instanceof OverpassError) return { ok: false, error: "unavailable" };
-    if (err instanceof z.ZodError) return { ok: false, error: "invalid", issues: err.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
-    console.error(err);
-    return { ok: false, error: "generic" };
+    if (err instanceof AuthError) return done({ ok: false, error: err.code }, err);
+    if (err instanceof m.MutationError) return done({ ok: false, error: err.code }, err);
+    if (err instanceof UnavailableError || err instanceof OverpassError) return done({ ok: false, error: "unavailable" }, err);
+    if (err instanceof z.ZodError) return done({ ok: false, error: "invalid", issues: err.issues.map((i) => `${i.path.join(".")}: ${i.message}`) }, err);
+    return done({ ok: false, error: "generic" }, err);
   }
 }
 
@@ -51,22 +59,25 @@ async function lookupOrFail(ref: string): Promise<Place> {
   let place: Place | null;
   try {
     place = await lookupPlace(ref);
-  } catch {
-    throw new UnavailableError();
+  } catch (err) {
+    throw new UnavailableError(undefined, { cause: err });
   }
   if (!place) throw new m.MutationError("not_found");
   return place;
 }
 
 export async function submitOffer(input: unknown) {
-  return run(async () => {
+  return run("submitOffer", async () => {
     const me = await requireUser();
     const parsed = submissionSchema.parse(input);
     const extras: m.SubmissionExtras = {};
     if (parsed.branchRef) extras.branch = await lookupOrFail(parsed.branchRef);
     if (parsed.newBrand?.useOsmStores) {
       // Usually cached from the preview. If Overpass fails now, the brand is still created without stores.
-      extras.osm = await previewBrandStores(parsed.newBrand.name).catch(() => undefined);
+      extras.osm = await previewBrandStores(parsed.newBrand.name).catch((err) => {
+        log("warn", "osm lookup failed", { action: "submitOffer", ...errorFields(err) });
+        return undefined;
+      });
     }
     return m.createSubmission(db, me, parsed, extras);
   });
@@ -77,14 +88,15 @@ export async function submitOffer(input: unknown) {
 /** Geocodes an address or store name inside the GTA. Clients only call this on an explicit search. */
 export async function searchPlace(query: unknown) {
   return run(
+    "searchPlace",
     async () => {
       const me = await requireUser();
       const q = placeSearchSchema.parse(query);
       if (!searchLimit(me.id)) throw new m.MutationError("rate_limited");
       try {
         return await searchPlaces(q);
-      } catch {
-        throw new UnavailableError();
+      } catch (err) {
+        throw new UnavailableError(undefined, { cause: err });
       }
     },
     { revalidate: false },
@@ -94,6 +106,7 @@ export async function searchPlace(query: unknown) {
 /** OpenStreetMap stores for a new chain's name, previewed on /submit before the user confirms them. */
 export async function previewChainStores(name: unknown) {
   return run<BrandPreview>(
+    "previewChainStores",
     async () => {
       const me = await requireUser();
       const n = brandNameSchema.parse(name);
@@ -105,7 +118,7 @@ export async function previewChainStores(name: unknown) {
 }
 
 export async function getBrandBranches(brandId: unknown) {
-  return run(async () => listBrandBranches(db, id.parse(brandId)), { revalidate: false });
+  return run("getBrandBranches", async () => listBrandBranches(db, id.parse(brandId)), { revalidate: false });
 }
 
 /**
@@ -113,7 +126,7 @@ export async function getBrandBranches(brandId: unknown) {
  * OpenStreetMap lists for it, which are saved right away. `osm` says what the OSM lookup did, if it ran.
  */
 export async function findBrandStores(brandId: unknown) {
-  return run(async () => {
+  return run("findBrandStores", async () => {
     const me = await requireUser();
     const brandIdN = id.parse(brandId);
     const stores = await listBrandBranches(db, brandIdN);
@@ -124,7 +137,8 @@ export async function findBrandStores(brandId: unknown) {
     let preview: BrandPreview;
     try {
       preview = await previewBrandStores(brand.osmName ?? brand.name);
-    } catch {
+    } catch (err) {
+      log("warn", "osm lookup failed", { action: "findBrandStores", ...errorFields(err) });
       return { stores, osm: "unavailable" as const };
     }
     const result = await m.adoptBrandStores(db, brandIdN, preview);
@@ -134,7 +148,7 @@ export async function findBrandStores(brandId: unknown) {
 
 /** Adds a store missing from an existing brand. Only a geocoding result can be added, looked up again here. */
 export async function addBranch(input: unknown) {
-  return run(async () => {
+  return run("addBranch", async () => {
     const me = await requireUser();
     const { brandId, ref } = addBranchSchema.parse(input);
     return m.addBranch(db, me, brandId, await lookupOrFail(ref));
@@ -142,14 +156,14 @@ export async function addBranch(input: unknown) {
 }
 
 export async function vote(input: unknown) {
-  return run(async () => {
+  return run("vote", async () => {
     const { offerId, kind } = voteSchema.parse(input);
     await m.castVote(db, await requireUser(), offerId, kind);
   });
 }
 
 export async function reportLocation(input: unknown) {
-  return run(async () => {
+  return run("reportLocation", async () => {
     const { locationId, kind, note } = reportSchema.parse(input);
     await m.reportLocation(db, await requireUser(), locationId, kind, note);
   });
@@ -158,35 +172,35 @@ export async function reportLocation(input: unknown) {
 // ---------- Moderators ----------
 
 export async function verifyOffer(offerId: unknown) {
-  return run(async () => m.verifyOffer(db, await requireUser("moderator"), id.parse(offerId)));
+  return run("verifyOffer", async () => m.verifyOffer(db, await requireUser("moderator"), id.parse(offerId)));
 }
 
 export async function updateOffer(offerId: unknown, input: unknown) {
-  return run(async () => m.updateOffer(db, await requireUser("moderator"), id.parse(offerId), offerInputSchema.parse(input)));
+  return run("updateOffer", async () => m.updateOffer(db, await requireUser("moderator"), id.parse(offerId), offerInputSchema.parse(input)));
 }
 
 export async function hideOffer(offerId: unknown) {
-  return run(async () => m.hideOffer(db, await requireUser("moderator"), id.parse(offerId)));
+  return run("hideOffer", async () => m.hideOffer(db, await requireUser("moderator"), id.parse(offerId)));
 }
 
 export async function mergeOffer(offerId: unknown, intoId: unknown) {
-  return run(async () => m.mergeOffer(db, await requireUser("moderator"), id.parse(offerId), id.parse(intoId)));
+  return run("mergeOffer", async () => m.mergeOffer(db, await requireUser("moderator"), id.parse(offerId), id.parse(intoId)));
 }
 
 export async function resolveReport(reportId: unknown, apply: unknown) {
-  return run(async () => m.resolveReport(db, await requireUser("moderator"), id.parse(reportId), z.boolean().parse(apply)));
+  return run("resolveReport", async () => m.resolveReport(db, await requireUser("moderator"), id.parse(reportId), z.boolean().parse(apply)));
 }
 
 export async function addLocation(brandId: unknown, input: unknown) {
-  return run(async () => m.addLocation(db, await requireUser("moderator"), id.parse(brandId), locationInputSchema.parse(input)));
+  return run("addLocation", async () => m.addLocation(db, await requireUser("moderator"), id.parse(brandId), locationInputSchema.parse(input)));
 }
 
 export async function updateLocation(locationId: unknown, input: unknown) {
-  return run(async () => m.updateLocation(db, await requireUser("moderator"), id.parse(locationId), locationInputSchema.parse(input)));
+  return run("updateLocation", async () => m.updateLocation(db, await requireUser("moderator"), id.parse(locationId), locationInputSchema.parse(input)));
 }
 
 export async function removeLocation(input: unknown) {
-  return run(async () => {
+  return run("removeLocation", async () => {
     const me = await requireUser("moderator");
     const { locationId, reason } = removeLocationSchema.parse(input);
     return m.removeLocation(db, me, locationId, reason);
@@ -194,13 +208,13 @@ export async function removeLocation(input: unknown) {
 }
 
 export async function unhideLocation(locationId: unknown) {
-  return run(async () => m.unhideLocation(db, await requireUser("moderator"), id.parse(locationId)));
+  return run("unhideLocation", async () => m.unhideLocation(db, await requireUser("moderator"), id.parse(locationId)));
 }
 
 // ---------- Admins ----------
 
 export async function setUserRole(userId: unknown, role: unknown) {
-  return run(async () => {
+  return run("setUserRole", async () => {
     await m.setUserRole(db, await requireUser("admin"), z.string().min(1).parse(userId), z.enum(userRole.enumValues).parse(role));
   });
 }
