@@ -205,4 +205,10 @@ describe("log", () => {
     expect(line).toMatchObject({ level: "error", msg: "boom", action: "vote", message: "db down", cause: "timeout" });
     expect(line.stack).toContain("db down");
   });
+
+  it("keeps query params (user input) out of error logs", async () => {
+    const { errorFields } = await import("@/lib/log");
+    const out = JSON.stringify(errorFields(new Error("Failed query: insert into t\nparams: secret@example.com", { cause: "boom\nparams: secret@example.com" })));
+    expect(out).not.toContain("secret@example.com");
+  });
 });
