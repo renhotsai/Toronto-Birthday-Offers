@@ -4,10 +4,11 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { SITE } from "@/lib/site";
+import type { Bbox } from "@/lib/store-grid";
 import type { MapPoint } from "./map-utils";
 
 export default function MapView({
-  points, me, onPick, picked, draggable = false, fitAll = false, className = "h-[65vh]",
+  points, me, onPick, picked, draggable = false, fitAll = false, fit = true, onBounds, className = "h-[65vh]",
 }: {
   points: MapPoint[];
   me?: [number, number] | null;
@@ -17,6 +18,10 @@ export default function MapView({
   draggable?: boolean;
   // Fit the view to every point, however many (e.g. all stores of one chain).
   fitAll?: boolean;
+  // Fit the view to a small set of points (default). Off when the caller loads points by viewport instead.
+  fit?: boolean;
+  // Called with the visible area on load and after every pan/zoom.
+  onBounds?: (b: Bbox) => void;
   className?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
@@ -24,9 +29,11 @@ export default function MapView({
   const layer = useRef<L.LayerGroup | null>(null);
   const meLayer = useRef<L.LayerGroup | null>(null);
   const onPickRef = useRef(onPick);
+  const onBoundsRef = useRef(onBounds);
   useEffect(() => {
     onPickRef.current = onPick;
-  }, [onPick]);
+    onBoundsRef.current = onBounds;
+  }, [onPick, onBounds]);
 
   useEffect(() => {
     const m = L.map(el.current!, { center: SITE.center, zoom: 11 });
@@ -37,6 +44,12 @@ export default function MapView({
     layer.current = L.layerGroup().addTo(m);
     meLayer.current = L.layerGroup().addTo(m);
     m.on("click", (e) => onPickRef.current?.(e.latlng.lat, e.latlng.lng));
+    const reportBounds = () => {
+      const b = m.getBounds();
+      onBoundsRef.current?.({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
+    };
+    m.on("moveend", reportBounds);
+    reportBounds();
     map.current = m;
     return () => {
       m.remove();
@@ -61,11 +74,11 @@ export default function MapView({
         .addTo(group);
     }
     // Fit to markers only when the set of points is small and local (e.g. brand page), unless asked to.
-    if (points.length > 0 && (fitAll || points.length <= 30) && map.current) {
+    if (fit && points.length > 0 && (fitAll || points.length <= 30) && map.current) {
       // No animation: removing the map mid-animation (e.g. searching another brand) makes Leaflet throw.
       map.current.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { maxZoom: 15, padding: [30, 30], animate: false });
     }
-  }, [points, fitAll]);
+  }, [points, fitAll, fit]);
 
   useEffect(() => {
     const group = meLayer.current!;

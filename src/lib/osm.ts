@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type { Db } from "@/db";
 import { brands, locations } from "@/db/schema";
 import { SITE } from "./site";
+import { MATCH_RADIUS_KM } from "./store-grid";
 import { distanceKm } from "./status";
 import { createCache, createThrottle } from "./throttle";
 
@@ -18,8 +19,7 @@ type BrandMatch = { osmName: string | null; osmWikidata: string | null };
 
 export const OVERPASS_URL = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 
-// A manual location this close to an OSM store of the same brand is taken to be that store (see importBrandLocations).
-export const MATCH_RADIUS_KM = 0.05;
+export { MATCH_RADIUS_KM };
 
 const quote = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 

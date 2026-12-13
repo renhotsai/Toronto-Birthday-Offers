@@ -2,11 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_ICON, WINDOWS, type Category, type Window } from "@/lib/constants";
 import { getDictionary, type Locale } from "@/i18n";
 import type { MapLocation, OfferSummary } from "@/lib/data";
 import { distanceKm } from "@/lib/status";
+import { MAX_CELLS, bboxCells, bboxKey, dedupeStores, snapBbox, type Bbox, type FetchedStore } from "@/lib/store-grid";
 import { escapeHtml, type MapPoint } from "./map-utils";
 import { OfferCard } from "./OfferCard";
 
@@ -34,6 +35,20 @@ export function Explorer({
   const [q, setQ] = useState(params.get("q") ?? "");
   const [me, setMe] = useState<[number, number] | null>(null);
   const [geoState, setGeoState] = useState<"idle" | "locating" | "denied">("idle");
+
+  // Chain stores from OSM, loaded per grid cell as the map moves (#16). Keys already requested are never refetched.
+  const [fetched, setFetched] = useState<FetchedStore[]>([]);
+  const requested = useRef(new Set<string>());
+  const loadStores = useCallback((view: Bbox) => {
+    const cell = snapBbox(view);
+    if (!cell || bboxCells(cell) > MAX_CELLS || requested.current.has(bboxKey(cell))) return;
+    const key = bboxKey(cell);
+    requested.current.add(key);
+    fetch(`/api/stores?bbox=${key}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ stores: FetchedStore[] }>) : Promise.reject(new Error(String(r.status)))))
+      .then(({ stores }) => setFetched((prev) => [...prev, ...stores]))
+      .catch(() => requested.current.delete(key)); // retried on the next pan
+  }, []);
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -74,7 +89,8 @@ export function Explorer({
   const points: MapPoint[] = useMemo(() => {
     const byBrand = new Map<number, OfferSummary[]>();
     for (const o of filtered.list) byBrand.set(o.brandId, [...(byBrand.get(o.brandId) ?? []), o]);
-    return locations.flatMap((l) => {
+    const extra = dedupeStores(fetched, locations).map((s, i) => ({ id: -(i + 1), brandId: s.brandId, lat: s.lat, lng: s.lng, address: s.address }));
+    return [...locations, ...extra].flatMap((l) => {
       const brandOffers = byBrand.get(l.brandId);
       const first = brandOffers?.[0];
       if (!brandOffers || !first) return [];
@@ -84,7 +100,7 @@ export function Explorer({
       const popupHtml = `<strong>${escapeHtml(first.brandName)}</strong>${l.address ? `<br><small>${escapeHtml(l.address)}</small>` : ""}<ul style="margin:6px 0;padding-left:18px">${items}</ul><a href="/${lang}/brands/${encodeURIComponent(first.brandSlug)}">→ ${escapeHtml(t.brand.offers)}</a>`;
       return [{ id: l.id, lat: l.lat, lng: l.lng, icon: CATEGORY_ICON[first.category], popupHtml }];
     });
-  }, [filtered.list, locations, lang, t.brand.offers]);
+  }, [filtered.list, locations, fetched, lang, t.brand.offers]);
 
   const locate = () => {
     if (!navigator.geolocation) return setGeoState("denied");
@@ -159,7 +175,7 @@ export function Explorer({
       </div>
 
       {view === "map" ? (
-        <MapView points={points} me={me} />
+        <MapView points={points} me={me} fit={false} onBounds={loadStores} />
       ) : filtered.list.length === 0 ? (
         <p className="card text-center text-muted">{t.home.empty}</p>
       ) : (
