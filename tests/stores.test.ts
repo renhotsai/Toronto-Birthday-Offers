@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db";
-import { brands } from "@/db/schema";
+import { brands, locations } from "@/db/schema";
 import { seedOffers } from "@/lib/seed";
 import { MAX_CELLS, bboxCells, dedupeStores, parseBbox, snapBbox } from "@/lib/store-grid";
 import { fetchStoresInBbox } from "@/lib/stores";
@@ -61,5 +61,31 @@ describe.skipIf(!hasTestDb)("fetchStoresInBbox", () => {
     expect(first).toEqual([{ osmId: "node/1", brandId: dennys.id, lat: 43.65, lng: -79.38, name: "Denny's", address: null }]);
     expect(second).toEqual(first);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe.skipIf(!hasTestDb)("fetchStoresInBbox safeguards", () => {
+  it("hides moderator-hidden stores even when cached, and shares one call between concurrent requests", async () => {
+    const db = await freshDb();
+    try {
+      await seedOffers(db, SEED_OFFERS);
+      const dennys = (await db.select().from(brands)).find((b) => b.name === "Denny's")!;
+      const fetchImpl = vi.fn(async () =>
+        new Response(JSON.stringify({ elements: [
+          { type: "node", id: 11, lat: 43.9, lon: -79.0, tags: { brand: "Denny's" } },
+          { type: "node", id: 12, lat: 43.91, lon: -79.01, tags: { brand: "Denny's" } },
+        ] }), { status: 200 }),
+      ) as unknown as typeof fetch;
+      const cell = snapBbox({ south: 43.8, west: -79.1, north: 43.9, east: -79.0 })!;
+      const [a, b] = await Promise.all([fetchStoresInBbox(db, cell, { fetchImpl }), fetchStoresInBbox(db, cell, { fetchImpl })]);
+      expect(a).toHaveLength(2);
+      expect(b).toHaveLength(2);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+      await db.insert(locations).values({ osmId: "node/11", lat: 43.9, lng: -79.0, brandId: dennys.id, source: "osm", hidden: true });
+      expect((await fetchStoresInBbox(db, cell, { fetchImpl })).map((s) => s.osmId)).toEqual(["node/12"]);
+    } finally {
+      await db.$client.end();
+    }
   });
 });
