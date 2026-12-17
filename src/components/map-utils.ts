@@ -1,4 +1,4 @@
-// Kept separate from MapView so importing these never pulls Leaflet into a server render.
+// Kept separate from MapView so importing these never pulls MapLibre into a server render.
 export type MapPoint = {
   id: number;
   lat: number;
