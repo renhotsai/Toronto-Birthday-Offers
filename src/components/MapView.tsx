@@ -47,8 +47,8 @@ export default function MapView({
       maxZoom: 19,
     });
     m.on("click", (e) => {
-      // A click on a marker (popup toggle) isn't a click on the map.
-      if ((e.originalEvent.target as Element).closest(".maplibregl-marker")) return;
+      // Clicks on a marker or inside a popup are not clicks on the map.
+      if ((e.originalEvent.target as Element).closest(".maplibregl-marker, .maplibregl-popup")) return;
       onPickRef.current?.(e.lngLat.lat, e.lngLat.lng);
     });
     const reportBounds = () => {
@@ -56,7 +56,7 @@ export default function MapView({
       onBoundsRef.current?.({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
     };
     m.on("moveend", reportBounds);
-    m.on("load", reportBounds);
+    reportBounds();
     map.current = m;
     return () => {
       m.remove();
