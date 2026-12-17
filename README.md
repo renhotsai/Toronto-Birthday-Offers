@@ -27,7 +27,7 @@ A community map of birthday freebies across the GTA, with list and map views and
 
 ## 技術
 
-Next.js 16（App Router）、Neon Postgres、Drizzle ORM、Better Auth、Leaflet 加 OpenStreetMap、Tailwind CSS 4、Vitest。
+Next.js 16（App Router）、Neon Postgres、Drizzle ORM、Better Auth、MapLibre GL 加 OpenFreeMap（OpenStreetMap 資料）、Tailwind CSS 4、Vitest。
 
 > 「離我最近」用 Haversine 公式在瀏覽器端計算。目前的資料量（幾百到幾千家分店）不需要 PostGIS；資料量變大時，再把計算移到資料庫並改用 PostGIS。
 

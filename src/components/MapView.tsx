@@ -1,11 +1,14 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
-import L from "leaflet";
+import "maplibre-gl/dist/maplibre-gl.css";
+import * as maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { SITE } from "@/lib/site";
 import type { Bbox } from "@/lib/store-grid";
 import type { MapPoint } from "./map-utils";
+
+// OpenFreeMap Positron (light vector style): free, no API key. Fallback if it ever needs payment: Leaflet + CARTO raster (#26).
+const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 export default function MapView({
   points, me, onPick, picked, draggable = false, fitAll = false, fit = true, onBounds, className = "h-[65vh]",
@@ -25,9 +28,9 @@ export default function MapView({
   className?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
-  const map = useRef<L.Map | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
-  const meLayer = useRef<L.LayerGroup | null>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const markers = useRef<maplibregl.Marker[]>([]);
+  const meMarker = useRef<maplibregl.Marker | null>(null);
   const onPickRef = useRef(onPick);
   const onBoundsRef = useRef(onBounds);
   useEffect(() => {
@@ -36,14 +39,18 @@ export default function MapView({
   }, [onPick, onBounds]);
 
   useEffect(() => {
-    const m = L.map(el.current!, { center: SITE.center, zoom: 11 });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const m = new maplibregl.Map({
+      container: el.current!,
+      style: MAP_STYLE,
+      center: [SITE.center[1], SITE.center[0]],
+      zoom: 11,
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(m);
-    layer.current = L.layerGroup().addTo(m);
-    meLayer.current = L.layerGroup().addTo(m);
-    m.on("click", (e) => onPickRef.current?.(e.latlng.lat, e.latlng.lng));
+    });
+    m.on("click", (e) => {
+      // Clicks on a marker or inside a popup are not clicks on the map.
+      if ((e.originalEvent.target as Element).closest(".maplibregl-marker, .maplibregl-popup")) return;
+      onPickRef.current?.(e.lngLat.lat, e.lngLat.lng);
+    });
     const reportBounds = () => {
       const b = m.getBounds();
       onBoundsRef.current?.({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
@@ -58,54 +65,43 @@ export default function MapView({
   }, []);
 
   useEffect(() => {
-    const group = layer.current!;
-    group.clearLayers();
-    for (const p of points) {
-      L.marker([p.lat, p.lng], {
-        icon: L.divIcon({
-          className: "",
-          html: `<span style="display:grid;place-items:center;width:32px;height:32px;font-size:17px;background:var(--surface);border:2px solid var(--accent);border-radius:50%;box-shadow:0 1px 4px rgb(0 0 0/.25)">${p.icon}</span>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-          popupAnchor: [0, -14],
-        }),
-      })
-        .bindPopup(p.popupHtml, { maxWidth: 260 })
-        .addTo(group);
-    }
+    const m = map.current!;
+    for (const mk of markers.current) mk.remove();
+    markers.current = points.map((p) => {
+      const dot = document.createElement("span");
+      dot.style.cssText =
+        "display:grid;place-items:center;width:32px;height:32px;font-size:17px;background:var(--surface);border:2px solid var(--accent);border-radius:50%;box-shadow:0 1px 4px rgb(0 0 0/.25);cursor:pointer";
+      dot.textContent = p.icon;
+      return new maplibregl.Marker({ element: dot })
+        .setLngLat([p.lng, p.lat])
+        .setPopup(new maplibregl.Popup({ maxWidth: "260px", offset: 18 }).setHTML(p.popupHtml))
+        .addTo(m);
+    });
     // Fit to markers only when the set of points is small and local (e.g. brand page), unless asked to.
-    if (fit && points.length > 0 && (fitAll || points.length <= 30) && map.current) {
-      // No animation: removing the map mid-animation (e.g. searching another brand) makes Leaflet throw.
-      map.current.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { maxZoom: 15, padding: [30, 30], animate: false });
+    if (fit && points.length > 0 && (fitAll || points.length <= 30)) {
+      const bounds = new maplibregl.LngLatBounds();
+      for (const p of points) bounds.extend([p.lng, p.lat]);
+      m.fitBounds(bounds, { maxZoom: 15, padding: 30, animate: false });
     }
   }, [points, fitAll, fit]);
 
   useEffect(() => {
-    const group = meLayer.current!;
-    group.clearLayers();
+    const m = map.current!;
+    meMarker.current?.remove();
+    meMarker.current = null;
     const spot = picked ?? me;
     if (!spot) return;
-    if (picked && draggable) {
-      L.marker(spot, {
-        draggable: true,
-        icon: L.divIcon({
-          className: "",
-          html: '<span style="display:block;width:22px;height:22px;background:#3b82f6;border:3px solid #2563eb;border-radius:50%;box-shadow:0 1px 4px rgb(0 0 0/.35)"></span>',
-          iconSize: [22, 22],
-          iconAnchor: [11, 11],
-        }),
-      })
-        .on("dragend", (e) => {
-          const { lat, lng } = (e.target as L.Marker).getLatLng();
-          onPickRef.current?.(lat, lng);
-        })
-        .addTo(group);
-    } else {
-      L.circleMarker(spot, { radius: 9, color: "#2563eb", fillColor: "#3b82f6", fillOpacity: 0.9, weight: 3 }).addTo(group);
-    }
+    const dot = document.createElement("span");
+    const size = picked && draggable ? 22 : 18;
+    dot.style.cssText = `display:block;width:${size}px;height:${size}px;background:#3b82f6;border:3px solid #2563eb;border-radius:50%;box-shadow:0 1px 4px rgb(0 0 0/.35)`;
+    const mk = new maplibregl.Marker({ element: dot, draggable: !!(picked && draggable) }).setLngLat([spot[1], spot[0]]).addTo(m);
+    mk.on("dragend", () => {
+      const { lat, lng } = mk.getLngLat();
+      onPickRef.current?.(lat, lng);
+    });
+    meMarker.current = mk;
     // Don't jump around while someone fine-tunes the pin: only move when it's off screen or zoomed far out.
-    const m = map.current;
-    if (m && (m.getZoom() < 14 || !m.getBounds().contains(spot))) m.setView(spot, Math.max(m.getZoom(), 14), { animate: false });
+    if (m.getZoom() < 14 || !m.getBounds().contains([spot[1], spot[0]])) m.jumpTo({ center: [spot[1], spot[0]], zoom: Math.max(m.getZoom(), 14) });
   }, [me, picked, draggable]);
 
   return <div ref={el} className={`w-full overflow-hidden rounded-2xl border border-border ${onPick ? "cursor-crosshair" : ""} ${className}`} />;

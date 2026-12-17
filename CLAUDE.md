@@ -6,7 +6,7 @@ Community map of birthday freebies in the GTA. Production: https://toronto-birth
 Work is tracked in GitHub issues; the decisions recorded in an issue are agreed with the owner — follow them, and ask before deviating.
 
 ## Stack
-Next.js 16 App Router · TypeScript (strict) · Tailwind 4 · Drizzle ORM + `pg` · Postgres (Neon via Vercel Storage) · Better Auth · Leaflet + OpenStreetMap · Vitest.
+Next.js 16 App Router · TypeScript (strict) · Tailwind 4 · Drizzle ORM + `pg` · Postgres (Neon via Vercel Storage) · Better Auth · MapLibre + OpenFreeMap (OpenStreetMap data) · Vitest.
 
 ## Language: TypeScript first
 - Write everything in TypeScript (`.ts` / `.tsx`; standalone Node scripts as `.mts` run with `tsx`).
@@ -43,7 +43,7 @@ Never `pkill -f` a pattern that also matches your own shell command — kill by 
 - Cache Components is **off**; pages that read the DB call `await connection()` to stay dynamic.
 - `PageProps<"/[lang]/...">` / `LayoutProps` are generated globals (`npx next typegen`).
 - **Constants used by server components must not live in a `"use client"` file** — the server gets a client reference and renders `undefined`. Shared enums/maps go in `src/lib/constants.ts`.
-- Leaflet touches `window`: only import `MapView` via `next/dynamic` with `ssr: false`; keep helpers in `components/map-utils.ts`.
+- MapLibre touches `window`: only import `MapView` via `next/dynamic` with `ssr: false`; keep helpers in `components/map-utils.ts`.
 - Dictionaries contain functions, so client components call `getDictionary(lang)` themselves instead of receiving it as a prop.
 
 ## Code map
