@@ -4,7 +4,7 @@ import { useState } from "react";
 import { getDictionary, type Locale } from "@/i18n";
 import { authClient } from "@/lib/auth-client";
 
-export function SignInForm({ lang, googleEnabled, next }: { lang: Locale; googleEnabled: boolean; next: string }) {
+export function SignInForm({ lang, googleEnabled, emailEnabled, next }: { lang: Locale; googleEnabled: boolean; emailEnabled: boolean; next: string }) {
   const t = getDictionary(lang).signIn;
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -20,10 +20,10 @@ export function SignInForm({ lang, googleEnabled, next }: { lang: Locale; google
           >
             <span aria-hidden className="font-bold">G</span> {t.google}
           </button>
-          <div className="flex items-center gap-3 text-xs text-muted"><hr className="flex-1 border-border" />or<hr className="flex-1 border-border" /></div>
+          {emailEnabled && <div className="flex items-center gap-3 text-xs text-muted"><hr className="flex-1 border-border" />or<hr className="flex-1 border-border" /></div>}
         </>
       )}
-      <form
+      {emailEnabled && <form
         className="flex flex-col gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -39,7 +39,7 @@ export function SignInForm({ lang, googleEnabled, next }: { lang: Locale; google
         <button type="submit" className="btn btn-primary py-2.5" disabled={state === "sending"}>{t.sendLink}</button>
         {state === "sent" && <p className="text-sm text-ok" role="status">{t.sent}</p>}
         {state === "error" && <p className="text-sm text-accent" role="alert">{t.error}</p>}
-      </form>
+      </form>}
     </div>
   );
 }

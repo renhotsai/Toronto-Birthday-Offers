@@ -14,6 +14,8 @@ const adminEmails = new Set(
   (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
 );
 
+// Without a key the magic link is only logged, so hide the form in production (#3).
+export const emailEnabled = Boolean(process.env.RESEND_API_KEY) || process.env.NODE_ENV !== "production";
 export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 export const auth = betterAuth({
