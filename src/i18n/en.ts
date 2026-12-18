@@ -127,6 +127,7 @@ export const en = {
     sendLink: "Email me a sign-in link",
     sent: "Check your inbox for the sign-in link.",
     error: "Something went wrong. Please try again.",
+    unavailable: "Sign-in is temporarily unavailable.",
   },
   admin: {
     title: "Moderation",

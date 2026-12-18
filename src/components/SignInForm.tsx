@@ -11,6 +11,7 @@ export function SignInForm({ lang, googleEnabled, emailEnabled, next }: { lang: 
 
   return (
     <div className="flex flex-col gap-4">
+      {!googleEnabled && !emailEnabled && <p className="text-sm text-muted">{t.unavailable}</p>}
       {googleEnabled && (
         <>
           <button

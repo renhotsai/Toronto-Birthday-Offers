@@ -129,6 +129,7 @@ export const zh: Dictionary = {
     sendLink: "寄登入連結給我",
     sent: "請到信箱點擊登入連結。",
     error: "發生錯誤，請再試一次。",
+    unavailable: "登入暫時無法使用。",
   },
   admin: {
     title: "審核後台",
