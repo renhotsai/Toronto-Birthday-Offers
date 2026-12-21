@@ -1,0 +1,23 @@
+name: Neon preview cleanup
+
+# Vercel-managed Neon only deletes a preview branch when Vercel deletes the deployment
+# (months later), so free-plan branch slots run out and previews fail with
+# "Resource provisioning failed". Delete the branch as soon as the PR closes.
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  delete-preview-branch:
+    # Skipped until the NEON_PROJECT_ID variable exists; forks never get the API key.
+    if: vars.NEON_PROJECT_ID != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: neondatabase/delete-branch-action@v3
+        # A PR that never got a preview deploy has no branch to delete; do not paint it red.
+        continue-on-error: true
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          # The Vercel integration names branches preview/<git-branch>.
+          branch: preview/${{ github.event.pull_request.head.ref }}
+          api_key: ${{ secrets.NEON_API_KEY }}
