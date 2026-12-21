@@ -2,11 +2,11 @@
 
 # Toronto Birthday Offers — notes for Claude
 
-Community map of birthday freebies in the GTA. Production: https://toronto-birthday-offers.vercel.app (deploys from `main`).
+Community list of birthday freebies in the GTA. Production: https://toronto-birthday-offers.vercel.app (deploys from `main`).
 Work is tracked in GitHub issues; the decisions recorded in an issue are agreed with the owner — follow them, and ask before deviating.
 
 ## Stack
-Next.js 16 App Router · TypeScript (strict) · Tailwind 4 · Drizzle ORM + `pg` · Postgres (Neon via Vercel Storage) · Better Auth · MapLibre + OpenFreeMap (OpenStreetMap data) · Vitest.
+Next.js 16 App Router · TypeScript (strict) · Tailwind 4 · Drizzle ORM + `pg` · Postgres (Neon via Vercel Storage) · Better Auth · Vitest.
 
 ## Language: TypeScript first
 - Write everything in TypeScript (`.ts` / `.tsx`; standalone Node scripts as `.mts` run with `tsx`).
@@ -22,7 +22,7 @@ npm run lint
 TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5433/tbo_test npm test   # DB tests wipe this database
 npm run build
 npm run db:generate    # after editing src/db/schema.ts — commit the generated drizzle/ files
-npm run db:migrate | db:seed | db:import-osm
+npm run db:migrate | db:seed
 ```
 Run typecheck, lint and tests before every push. `typecheck` runs `next typegen` first so `PageProps` exists on a clean checkout.
 CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests (Postgres 16 service container) and build on every PR and push to `main`.
@@ -43,17 +43,15 @@ Never `pkill -f` a pattern that also matches your own shell command — kill by 
 - Cache Components is **off**; pages that read the DB call `await connection()` to stay dynamic.
 - `PageProps<"/[lang]/...">` / `LayoutProps` are generated globals (`npx next typegen`).
 - **Constants used by server components must not live in a `"use client"` file** — the server gets a client reference and renders `undefined`. Shared enums/maps go in `src/lib/constants.ts`.
-- MapLibre touches `window`: only import `MapView` via `next/dynamic` with `ssr: false`; keep helpers in `components/map-utils.ts`.
 - Dictionaries contain functions, so client components call `getDictionary(lang)` themselves instead of receiving it as a prop.
 
 ## Code map
 - `src/app/[lang]/…` pages (locales in `src/i18n`, typed against `Dictionary`); `src/app/actions.ts` server actions (validate with zod in `src/lib/validation.ts`, auth via `requireUser(role)`).
 - `src/lib/data.ts` reads, `src/lib/mutations.ts` writes — both take `db` as the first argument so tests can pass a test DB.
 - `src/db/schema.ts` Drizzle schema (+ Better Auth tables). Enums come from `src/lib/constants.ts`; use relative imports in `schema.ts` (drizzle-kit doesn't resolve `@/`).
-- `src/lib/status.ts` verification decay (`SITE.staleAfterDays`), distance, slugify. `src/lib/site.ts` name/URL/bounds.
-- `data/seed-offers.ts` + `src/lib/seed.ts` (idempotent); `src/lib/osm.ts` Overpass importer (never touches hidden rows or rows that already have an `osm_id`; the one exception, agreed in #1: a visible manual row of the same brand without `osm_id` within 50 m is updated in place with OSM's data, once).
-- Locations (#1): searching a brand on `/submit` records what it finds — stores from our DB, or for a chain with none, the stores OSM lists (saved right away; for a new brand, with the offer). Any signed-in user adds a missing store by picking a geocoding result; the server re-looks it up (`src/lib/nominatim.ts`), never trusting client coordinates. Moderators manage stores in Admin → Locations. Never copy coordinates or place data from Google Maps — only Nominatim/OSM.
-- Nominatim/Overpass are called only from the server with `SITE.userAgent`, throttled to 1 req/s per instance and cached (`src/lib/throttle.ts`); no search-as-you-type.
+- `src/lib/status.ts` verification decay (`SITE.staleAfterDays`), slugify. `src/lib/site.ts` name/URL.
+- `data/seed-offers.ts` + `src/lib/seed.ts` (idempotent).
+- No map (removed in #33, decided with the owner): the site is a list of brands and offers. The `locations` / `location_reports` tables are still in the schema and unused until the owner approves a migration that drops them. Don't add map or store features back without asking.
 - Roles: `user` < `moderator` < `admin`; `ADMIN_EMAILS` become admin on first sign-in.
 
 ## Deploy & data

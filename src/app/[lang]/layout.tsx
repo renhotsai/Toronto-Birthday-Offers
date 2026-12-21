@@ -58,7 +58,6 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>
         <footer className="border-t border-border px-4 py-5 text-center text-xs text-muted">
           <p>{t.footer.disclaimer}</p>
-          <p className="mt-1">{t.footer.osm}</p>
         </footer>
       </body>
     </html>
