@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { hideOffer, mergeOffer, resolveReport, setUserRole, updateOffer, verifyOffer, type ActionResult } from "@/app/actions";
+import { hideOffer, mergeOffer, setUserRole, updateOffer, verifyOffer, type ActionResult } from "@/app/actions";
 import { getDictionary, type Locale } from "@/i18n";
-import { ROLES, type ReportKind, type Role } from "@/lib/constants";
+import { ROLES, type Role } from "@/lib/constants";
 import type { OfferSummary } from "@/lib/data";
 import { hostname, StatusBadge } from "../OfferCard";
 import { OfferFields, type OfferDraft } from "../OfferFields";
@@ -83,31 +83,6 @@ export function ModerationOffer({ lang, offer }: { lang: Locale; offer: OfferSum
         </span>
       </div>
       {error && <p className="text-sm text-accent" role="alert">{error}</p>}
-    </li>
-  );
-}
-
-export function ReportRow({
-  lang, report,
-}: {
-  lang: Locale;
-  report: { id: number; kind: ReportKind; note: string | null; locationAddress: string | null; locationName: string | null; brandName: string; brandSlug: string; reporter: string };
-}) {
-  const t = getDictionary(lang);
-  const { pending, error, run } = useAction();
-  return (
-    <li className="card flex flex-col gap-2 text-sm">
-      <p>
-        <Link href={`/${lang}/brands/${report.brandSlug}`} className="font-bold hover:underline">{report.brandName}</Link>{" "}
-        · {report.locationAddress ?? report.locationName ?? "—"}
-      </p>
-      <p><span className="tag">{t.brand.reportKinds[report.kind]}</span> <span className="text-muted">— {report.reporter}</span></p>
-      {report.note && <p className="text-muted">{report.note}</p>}
-      <div className="flex gap-2">
-        <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run(() => resolveReport(report.id, true))}>{t.admin.applyReport}</button>
-        <button type="button" className="btn" disabled={pending} onClick={() => run(() => resolveReport(report.id, false))}>{t.admin.resolve}</button>
-      </div>
-      {error && <p className="text-accent" role="alert">{error}</p>}
     </li>
   );
 }

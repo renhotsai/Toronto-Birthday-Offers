@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { one } from "@/db/rows";
-import { brands, locations, offers } from "@/db/schema";
+import { brands, offers } from "@/db/schema";
 import type { SeedOffer } from "../../data/seed-offers";
 import { slugify } from "./status";
 
@@ -16,12 +16,9 @@ export async function seedOffers(db: Db, seed: SeedOffer[]) {
       brand = one(
         await db
           .insert(brands)
-          .values({ slug, name: s.brand, kind: s.kind, category: s.category, website: s.website ?? null, osmName: s.osmName ?? null })
+          .values({ slug, name: s.brand, kind: s.kind, category: s.category, website: s.website ?? null })
           .returning(),
       );
-      if (s.location) {
-        await db.insert(locations).values({ brandId: brand.id, ...s.location, name: s.brand, source: "manual" });
-      }
     }
     const existing = await db.select({ id: offers.id }).from(offers).where(eq(offers.brandId, brand.id)).limit(1);
     if (existing.length) continue;

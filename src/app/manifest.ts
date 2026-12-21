@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE.name.en,
     short_name: "Bday Offers",
-    description: "Community map of birthday freebies in Toronto",
+    description: "Community list of birthday freebies in Toronto",
     start_url: "/",
     display: "standalone",
     background_color: "#fffaf5",

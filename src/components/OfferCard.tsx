@@ -34,13 +34,12 @@ export function hostname(url: string) {
 }
 
 export function OfferCard({
-  offer, lang, myVote, signedIn, distanceKm, linkBrand = true,
+  offer, lang, myVote, signedIn, linkBrand = true,
 }: {
   offer: OfferSummary;
   lang: Locale;
   myVote?: "valid" | "expired";
   signedIn: boolean;
-  distanceKm?: number;
   linkBrand?: boolean;
 }) {
   const t = getDictionary(lang);
@@ -65,12 +64,7 @@ export function OfferCard({
         <span className="tag">{t.category[offer.category]}</span>
         <span className="tag">{t.window[offer.window]}{offer.windowNote ? ` · ${offer.windowNote}` : ""}</span>
         <span className="tag">{offer.membershipRequired ? t.offer.membership : t.offer.noMembership}</span>
-        {offer.brandKind === "online" ? (
-          <span className="tag">{t.home.online}</span>
-        ) : offer.locationCount > 0 ? (
-          <span className="tag">📍 {t.home.locations(offer.locationCount)}</span>
-        ) : null}
-        {distanceKm !== undefined && <span className="tag font-semibold">{t.home.km(distanceKm)}</span>}
+        {offer.brandKind === "online" && <span className="tag">{t.home.online}</span>}
       </div>
       {details && <p className="text-sm">{details}</p>}
       {offer.conditions && (
