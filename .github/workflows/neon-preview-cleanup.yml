@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: neondatabase/delete-branch-action@v3
+        # A PR that never got a preview deploy has no branch to delete; do not paint it red.
+        continue-on-error: true
         with:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           # The Vercel integration names branches preview/<git-branch>.
