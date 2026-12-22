@@ -40,6 +40,13 @@ export const submissionSchema = z
 
 export const inviteSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254), role: z.enum(["moderator", "admin"]) });
 
+// `website` is a honeypot: hidden from people, so only bots fill it.
+export const contactSchema = z.object({
+  email: z.string().trim().email().max(254),
+  message: z.string().trim().min(5).max(2000),
+  website: z.string().max(200).optional(),
+});
+
 export const reportSchema = z.object({ offerId: z.coerce.number().int().positive() });
 
 export type Submission = z.infer<typeof submissionSchema>;

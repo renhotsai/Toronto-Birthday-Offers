@@ -7,7 +7,8 @@ import { userRole } from "@/db/schema";
 import { errorFields, log } from "@/lib/log";
 import * as m from "@/lib/mutations";
 import { AuthError, getCurrentUser, requireUser } from "@/lib/session";
-import { inviteSchema, offerInputSchema, reportSchema, submissionSchema } from "@/lib/validation";
+import { sendEmail } from "@/lib/email";
+import { contactSchema, inviteSchema, offerInputSchema, reportSchema, submissionSchema } from "@/lib/validation";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
@@ -46,6 +47,23 @@ export async function submitOffer(input: unknown) {
 
 export async function reportExpired(input: unknown) {
   return run("reportExpired", async () => m.reportExpired(db, reportSchema.parse(input).offerId));
+}
+
+export async function sendContact(input: unknown) {
+  return run("sendContact", async () => {
+    const { email, message, website } = contactSchema.parse(input);
+    const to = process.env.CONTACT_EMAIL;
+    if (!to) throw new Error("contact form is disabled");
+    if (website) return; // honeypot: pretend it worked
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    await sendEmail({
+      to,
+      replyTo: email,
+      subject: `Contact: ${message.replace(/\s+/g, " ").slice(0, 60)}`,
+      text: `From: ${email}\n\n${message}`,
+      html: `<p>From: ${esc(email)}</p><p style="white-space:pre-wrap">${esc(message)}</p>`,
+    });
+  }, { revalidate: false });
 }
 
 // ---------- Moderators ----------
