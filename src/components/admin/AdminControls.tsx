@@ -48,7 +48,7 @@ export function ModerationOffer({ lang, offer }: { lang: Locale; offer: OfferSum
         <span className="text-muted">#{offer.id}</span>
         <Link href={`/${lang}/brands/${offer.brandSlug}`} className="font-bold hover:underline">{offer.brandName}</Link>
         <StatusBadge verifiedAt={offer.verifiedAt} lang={lang} />
-        <span className="text-muted">{t.admin.votes(offer.validVotes, offer.expiredVotes)}</span>
+        {offer.reportedAt && <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">⚠ {t.offer.reported}</span>}
         {offer.sharedBy && <span className="text-muted">· {t.offer.sharedBy(offer.sharedBy)}</span>}
       </div>
       <p className="font-semibold">{offer.title}{offer.titleZh ? ` / ${offer.titleZh}` : ""}</p>

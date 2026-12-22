@@ -11,10 +11,6 @@ export function verificationStatus(verifiedAt: Date | string | null, now = new D
   return age > SITE.staleAfterDays * DAY_MS ? "needs_check" : "verified";
 }
 
-// Flag offers the community reports as dead, without letting a single vote do it.
-export const likelyExpired = (validVotes: number, expiredVotes: number) =>
-  expiredVotes >= 3 && expiredVotes > validVotes * 2;
-
 export function slugify(name: string) {
   return name
     .normalize("NFKD")

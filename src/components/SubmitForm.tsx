@@ -30,7 +30,6 @@ export function SubmitForm({ lang, brands }: { lang: Locale; brands: BrandOption
     start(async () => {
       const res = await submitOffer(payload);
       if (res.ok) router.push(`/${lang}/brands/${res.data.brandSlug}`);
-      else if (res.error === "unauthorized") router.push(`/${lang}/sign-in?next=/${lang}/submit`);
       else setError(actionError(t, res));
     });
   };

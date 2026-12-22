@@ -1,0 +1,1 @@
+ALTER TABLE "offers" ADD COLUMN "reported_at" timestamp with time zone;

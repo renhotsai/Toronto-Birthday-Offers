@@ -52,10 +52,8 @@ export const zh: Dictionary = {
     noMembership: "免註冊",
     official: "官方條款",
     noLink: "沒有官方連結",
-    stillValid: "還有效",
-    expired: "已失效",
-    signInToVote: "登入後投票",
-    likelyExpired: "多人回報已失效",
+    report: "回報已失效",
+    reported: "有人回報已失效，等待管理員確認",
     sharedBy: (name: string) => `由 ${name} 分享`,
   },
   brand: {
@@ -66,7 +64,6 @@ export const zh: Dictionary = {
   submit: {
     title: "分享一個生日優惠",
     intro: "附上官方條款連結能讓大家更容易查證。送出後會立刻出現，並標示為「未查證」。",
-    signInFirst: "請先登入再分享優惠。",
     brand: "品牌",
     brandPh: "輸入品牌名稱，例如 Starbucks",
     newBrandHint: "新品牌：請簡單介紹一下。",
@@ -92,7 +89,7 @@ export const zh: Dictionary = {
   },
   signIn: {
     title: "登入",
-    intro: "瀏覽不需要登入。登入後就能分享優惠和投票。",
+    intro: "登入僅供管理員與審核者使用。一般訪客不需要帳號，直接瀏覽與分享即可。",
     google: "使用 Google 登入",
     email: "Email",
     sendLink: "寄登入連結給我",
@@ -113,7 +110,6 @@ export const zh: Dictionary = {
     role: "角色",
     empty: "目前沒有項目 🎉",
     forbidden: "你沒有權限查看這個頁面。",
-    votes: (v: number, e: number) => `👍 ${v} · 👎 ${e}`,
   },
   footer: {
     disclaimer: "優惠由社群分享，條款常會變動，請務必先向店家確認。",
@@ -122,7 +118,6 @@ export const zh: Dictionary = {
   },
   errors: {
     generic: "發生錯誤。",
-    rateLimited: "你今天分享很多了，請明天再試。",
     unauthorized: "請先登入。",
     forbidden: "沒有權限。",
   },

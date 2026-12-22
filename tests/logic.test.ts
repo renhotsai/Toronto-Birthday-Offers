@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { authBaseURL } from "@/lib/auth-url";
-import { likelyExpired, slugify, verificationStatus } from "@/lib/status";
+import { slugify, verificationStatus } from "@/lib/status";
 import { submissionSchema } from "@/lib/validation";
 
 describe("verificationStatus", () => {
@@ -13,17 +13,6 @@ describe("verificationStatus", () => {
   });
   it("decays to needs_check after ~6 months", () => {
     expect(verificationStatus("2026-04-01T00:00:00Z", now)).toBe("needs_check");
-  });
-});
-
-describe("likelyExpired", () => {
-  it("needs at least 3 expired votes", () => {
-    expect(likelyExpired(0, 2)).toBe(false);
-    expect(likelyExpired(0, 3)).toBe(true);
-  });
-  it("is outweighed by valid votes", () => {
-    expect(likelyExpired(2, 4)).toBe(false);
-    expect(likelyExpired(1, 3)).toBe(true);
   });
 });
 

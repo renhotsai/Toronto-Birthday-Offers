@@ -4,8 +4,8 @@ import Link from "next/link";
 import { getDictionary, type Locale } from "@/i18n";
 import { CATEGORY_ICON } from "@/lib/constants";
 import type { OfferSummary } from "@/lib/data";
-import { likelyExpired, verificationStatus, type VerificationStatus } from "@/lib/status";
-import { VoteButtons } from "./VoteButtons";
+import { verificationStatus, type VerificationStatus } from "@/lib/status";
+import { ReportButton } from "./ReportButton";
 
 const STATUS_STYLE: Record<VerificationStatus, string> = {
   verified: "bg-ok-soft text-ok",
@@ -34,12 +34,10 @@ export function hostname(url: string) {
 }
 
 export function OfferCard({
-  offer, lang, myVote, signedIn, linkBrand = true,
+  offer, lang, linkBrand = true,
 }: {
   offer: OfferSummary;
   lang: Locale;
-  myVote?: "valid" | "expired";
-  signedIn: boolean;
   linkBrand?: boolean;
 }) {
   const t = getDictionary(lang);
@@ -55,8 +53,8 @@ export function OfferCard({
           {linkBrand ? <Link href={`/${lang}/brands/${offer.brandSlug}`} className="font-bold hover:underline">{offer.brandName}</Link> : <span className="font-bold">{offer.brandName}</span>}
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <StatusBadge verifiedAt={offer.verifiedAt} lang={lang} />
-            {likelyExpired(offer.validVotes, offer.expiredVotes) && (
-              <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">⚠ {t.offer.likelyExpired}</span>
+            {offer.reportedAt && (
+              <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">⚠ {t.offer.reported}</span>
             )}
           </div>
         </div>
@@ -79,7 +77,7 @@ export function OfferCard({
           <span className="text-sm text-muted">{t.offer.noLink}</span>
         )}
         <span className="ml-auto" />
-        <VoteButtons offerId={offer.id} lang={lang} valid={offer.validVotes} expired={offer.expiredVotes} myVote={myVote} signedIn={signedIn} />
+        <ReportButton offerId={offer.id} lang={lang} reported={!!offer.reportedAt} />
       </div>
       {offer.sharedBy && <p className="text-xs text-muted">{t.offer.sharedBy(offer.sharedBy)}</p>}
     </article>
