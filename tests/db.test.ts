@@ -55,7 +55,7 @@ describe.skipIf(!hasTestDb)("database", () => {
     expect((await listOffers(db, { window: "month" })).every((o) => o.window === "month")).toBe(true);
     expect((await listOffers(db, { noMembership: true })).every((o) => !o.membershipRequired)).toBe(true);
     expect((await listOffers(db, { q: "starbucks" })).map((o) => o.brandName)).toEqual(["Starbucks"]);
-    expect((await listOffers(db, { q: "霜淇淋" })).map((o) => o.brandName)).toEqual(["MILK (Queen St W)"]);
+    expect((await listOffers(db, { q: "貝果" })).map((o) => o.brandName)).toEqual(["Kettlemans Bagel"]);
     expect(await listOffers(db, { q: "%" })).toHaveLength(0);
   });
 
