@@ -53,7 +53,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
             )}
             <LanguageSwitch lang={lang} label={t.nav.language} />
             <Link href={`/${lang}/submit`} className="btn btn-primary">{t.nav.submit}</Link>
-            {me ? <SignOutButton label={t.nav.signOut} /> : <Link href={`/${lang}/sign-in`} className="btn">{t.nav.signIn}</Link>}
+            {me && <SignOutButton label={t.nav.signOut} />}
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>

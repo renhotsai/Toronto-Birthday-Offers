@@ -4,7 +4,8 @@ import type { Db } from "@/db";
 import { one } from "@/db/rows";
 import type * as DbModule from "@/db";
 import { offers, user } from "@/db/schema";
-import { getBrandPage, getModerationCounts, listOffers, listStaleOffers, listUnverifiedOffers } from "@/lib/data";
+import { staffRoleFor } from "@/lib/staff";
+import { getBrandPage, listPendingInvites, getModerationCounts, listOffers, listStaleOffers, listUnverifiedOffers } from "@/lib/data";
 import * as m from "@/lib/mutations";
 import type * as SessionModule from "@/lib/session";
 import { seedOffers } from "@/lib/seed";
@@ -136,6 +137,23 @@ describe.skipIf(!hasTestDb)("database", () => {
     fake.user = null;
     expect(await actions.submitOffer({ brandId: 1, offer: { title: "Free cupcake", window: "day", membershipRequired: false } })).toMatchObject({ ok: true });
     expect(await actions.verifyOffer(1)).toMatchObject({ ok: false, error: "unauthorized" });
+  });
+
+  it("only lets invited staff, env admins and existing staff sign in", async () => {
+    const admin = await makeUser(db, "admin");
+    const env = new Set(["boss@example.com"]);
+    expect(await staffRoleFor(db, "stranger@example.com", env)).toBeNull();
+    expect(await staffRoleFor(db, "Boss@Example.com", env)).toBe("admin");
+
+    await m.inviteStaff(db, admin, "new.mod@example.com", "moderator");
+    expect(await staffRoleFor(db, "NEW.mod@example.com", env)).toBe("moderator");
+    expect((await listPendingInvites(db)).map((i) => i.email)).toContain("new.mod@example.com");
+
+    // Inviting an existing account changes its role directly; plain users stay shut out.
+    const plain = await makeUser(db);
+    expect(await staffRoleFor(db, `${plain.id}@example.com`, env)).toBeNull();
+    await m.inviteStaff(db, admin, `${plain.id}@example.com`, "moderator");
+    expect(await staffRoleFor(db, `${plain.id}@example.com`, env)).toBe("moderator");
   });
 
   it("lets admins change roles but not their own", async () => {

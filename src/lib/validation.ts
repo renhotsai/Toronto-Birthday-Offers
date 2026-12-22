@@ -38,6 +38,8 @@ export const submissionSchema = z
   })
   .refine((s) => !!s.brandId !== !!s.newBrand, { message: "Choose an existing brand or create a new one" });
 
+export const inviteSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254), role: z.enum(["moderator", "admin"]) });
+
 export const reportSchema = z.object({ offerId: z.coerce.number().int().positive() });
 
 export type Submission = z.infer<typeof submissionSchema>;
