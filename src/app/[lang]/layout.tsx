@@ -58,6 +58,12 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>
         <footer className="border-t border-border px-4 py-5 text-center text-xs text-muted">
           <p>{t.footer.disclaimer}</p>
+          {SITE.donateUrl && (
+            <p className="mt-3 flex flex-col items-center gap-1.5">
+              <a href={SITE.donateUrl} target="_blank" rel="noopener noreferrer" className="btn">☕ {t.footer.donate}</a>
+              <span>{t.footer.donateNote}</span>
+            </p>
+          )}
         </footer>
       </body>
     </html>
