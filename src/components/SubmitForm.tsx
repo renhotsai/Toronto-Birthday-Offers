@@ -5,9 +5,12 @@ import { useState, useTransition } from "react";
 import { submitOffer } from "@/app/actions";
 import { getDictionary, type Locale } from "@/i18n";
 import { BRAND_KINDS, CATEGORIES, CATEGORY_ICON, type BrandKind, type Category } from "@/lib/constants";
+import type { Submission } from "@/lib/validation";
 import { actionError } from "./action-error";
 import { OfferFields, emptyOffer, type OfferDraft } from "./OfferFields";
 
+// The selects are `required`, so "" never reaches the server; the zod schema rejects it anyway.
+type NewBrandInput = NonNullable<Submission["newBrand"]>;
 type BrandOption = { id: number; name: string; kind: BrandKind; category: Category };
 
 /** Sharing an offer: type the brand (an existing one is matched by name, otherwise it's created), describe the offer. */
@@ -15,7 +18,7 @@ export function SubmitForm({ lang, brands }: { lang: Locale; brands: BrandOption
   const t = getDictionary(lang);
   const router = useRouter();
   const [brandName, setBrandName] = useState("");
-  const [brand, setBrand] = useState({ kind: "chain" as BrandKind, category: "food" as Category, website: "" });
+  const [brand, setBrand] = useState({ kind: "" as BrandKind | "", category: "" as Category | "", website: "" });
   const [offer, setOffer] = useState<OfferDraft>(emptyOffer);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -26,7 +29,7 @@ export function SubmitForm({ lang, brands }: { lang: Locale; brands: BrandOption
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const payload = { ...(existing ? { brandId: existing.id } : { newBrand: { name, ...brand } }), offer };
+    const payload = { ...(existing ? { brandId: existing.id } : { newBrand: { name, ...brand } as NewBrandInput }), offer };
     start(async () => {
       const res = await submitOffer(payload);
       if (res.ok) router.push(`/${lang}/brands/${res.data.brandSlug}`);
@@ -62,13 +65,15 @@ export function SubmitForm({ lang, brands }: { lang: Locale; brands: BrandOption
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="label">
                 {t.submit.brandKind} *
-                <select className="input" value={brand.kind} onChange={(e) => setBrand({ ...brand, kind: e.target.value as BrandKind })}>
+                <select className="input" required value={brand.kind} onChange={(e) => setBrand({ ...brand, kind: e.target.value as BrandKind })}>
+                  <option value="" disabled>{t.submit.choose}</option>
                   {BRAND_KINDS.map((k) => <option key={k} value={k}>{t.kind[k]}</option>)}
                 </select>
               </label>
               <label className="label">
                 {t.submit.category} *
-                <select className="input" value={brand.category} onChange={(e) => setBrand({ ...brand, category: e.target.value as Category })}>
+                <select className="input" required value={brand.category} onChange={(e) => setBrand({ ...brand, category: e.target.value as Category })}>
+                  <option value="" disabled>{t.submit.choose}</option>
                   {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_ICON[c]} {t.category[c]}</option>)}
                 </select>
               </label>

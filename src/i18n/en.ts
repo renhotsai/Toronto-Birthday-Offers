@@ -70,6 +70,7 @@ export const en = {
     newBrandHint: "New brand: tell us a bit about it.",
     brandKind: "Type",
     category: "Category",
+    choose: "Choose…",
     website: "Brand website",
     existingBrand: (name: string) => `✓ ${name} is already on the site.`,
     offerTitle: "What do you get? (English)",
