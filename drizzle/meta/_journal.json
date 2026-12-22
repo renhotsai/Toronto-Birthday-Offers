@@ -43,6 +43,13 @@
       "when": 1797957713277,
       "tag": "0005_flowery_vampiro",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797965359367,
+      "tag": "0006_mute_wilson_fisk",
+      "breakpoints": true
     }
   ]
 }

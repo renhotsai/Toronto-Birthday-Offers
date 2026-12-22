@@ -1,7 +1,7 @@
 import {
   boolean, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp,
 } from "drizzle-orm/pg-core";
-import { BRAND_KINDS, CATEGORIES, ROLES, VOTE_KINDS, WINDOWS } from "../lib/constants";
+import { BRAND_KINDS, CATEGORIES, ROLES, WINDOWS } from "../lib/constants";
 
 export * from "../lib/constants";
 
@@ -70,7 +70,6 @@ export const category = pgEnum("category", CATEGORIES);
 export const brandKind = pgEnum("brand_kind", BRAND_KINDS);
 export const offerWindow = pgEnum("offer_window", WINDOWS);
 export const offerState = pgEnum("offer_state", ["active", "hidden", "merged"]);
-export const voteKind = pgEnum("vote_kind", VOTE_KINDS);
 
 export const brands = pgTable("brands", {
   id: serial("id").primaryKey(),
@@ -107,13 +106,6 @@ export const offers = pgTable("offers", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("offers_brand_idx").on(t.brandId), index("offers_state_idx").on(t.state)]);
-
-export const offerVotes = pgTable("offer_votes", {
-  offerId: integer("offer_id").notNull().references(() => offers.id, { onDelete: "cascade" }),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  kind: voteKind("kind").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.offerId, t.userId] })]);
 
 export type Brand = typeof brands.$inferSelect;
 export type Offer = typeof offers.$inferSelect;
