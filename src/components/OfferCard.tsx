@@ -50,7 +50,7 @@ export function OfferCard({
   return (
     <article className="card flex flex-col gap-3 p-5">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-butter text-xl">{CATEGORY_ICON[offer.category]}</span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-butter text-xl" role="img" aria-label={t.category[offer.category]} title={t.category[offer.category]}>{CATEGORY_ICON[offer.category]}</span>
         <div className="min-w-0 flex-1">
           {linkBrand ? <Link href={`/${lang}/brands/${offer.brandSlug}`} className="font-bold hover:underline">{offer.brandName}</Link> : <span className="font-bold">{offer.brandName}</span>}
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
