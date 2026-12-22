@@ -58,7 +58,7 @@ export function Explorer({
             aria-label={t.home.search}
           />
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:grid sm:grid-cols-8 sm:overflow-visible">
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:gap-2 sm:grid sm:grid-cols-8 sm:overflow-visible">
           {[null, ...CATEGORIES].map((c) => (
             <button
               key={c ?? "all"}
@@ -67,7 +67,7 @@ export function Explorer({
               aria-pressed={category === c}
               onClick={() => setParam("category", c && category !== c ? c : null)}
             >
-              <span className="text-2xl leading-none">{c ? CATEGORY_ICON[c] : "🎈"}</span>
+              <span className="leading-none sm:text-2xl">{c ? CATEGORY_ICON[c] : "🎈"}</span>
               <span>{c ? t.category[c] : t.home.allCategories}</span>
             </button>
           ))}

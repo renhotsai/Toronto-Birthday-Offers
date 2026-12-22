@@ -76,7 +76,7 @@ body {
     @apply border-accent bg-accent-soft font-semibold;
   }
   .tile {
-    @apply flex min-w-20 shrink-0 sm:min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border bg-surface px-3 py-3 text-sm font-medium transition hover:border-accent;
+    @apply flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition hover:border-accent sm:min-w-0 sm:flex-col sm:rounded-2xl sm:px-3 sm:py-3;
   }
   .tile[aria-pressed="true"] {
     @apply border-accent bg-accent-soft font-bold;
