@@ -46,22 +46,23 @@ export function OfferCard({
   const zh = lang === "zh";
   const title = (zh && offer.titleZh) || offer.title;
   const details = (zh && offer.detailsZh) || offer.details;
-  const brand = (
-    <span className="font-bold">{CATEGORY_ICON[offer.category]} {offer.brandName}</span>
-  );
 
   return (
-    <article className="card flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {linkBrand ? <Link href={`/${lang}/brands/${offer.brandSlug}`} className="hover:underline">{brand}</Link> : brand}
-        <StatusBadge verifiedAt={offer.verifiedAt} lang={lang} />
-        {likelyExpired(offer.validVotes, offer.expiredVotes) && (
-          <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">⚠ {t.offer.likelyExpired}</span>
-        )}
+    <article className="card flex flex-col gap-3 p-5">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-butter text-xl" role="img" aria-label={t.category[offer.category]} title={t.category[offer.category]}>{CATEGORY_ICON[offer.category]}</span>
+        <div className="min-w-0 flex-1">
+          {linkBrand ? <Link href={`/${lang}/brands/${offer.brandSlug}`} className="font-bold hover:underline">{offer.brandName}</Link> : <span className="font-bold">{offer.brandName}</span>}
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <StatusBadge verifiedAt={offer.verifiedAt} lang={lang} />
+            {likelyExpired(offer.validVotes, offer.expiredVotes) && (
+              <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">⚠ {t.offer.likelyExpired}</span>
+            )}
+          </div>
+        </div>
       </div>
-      <h3 className="text-lg leading-snug font-semibold">{title}</h3>
+      <h3 className="text-lg leading-snug font-bold">{title}</h3>
       <div className="flex flex-wrap gap-1.5">
-        <span className="tag">{t.category[offer.category]}</span>
         <span className="tag">{t.window[offer.window]}{offer.windowNote ? ` · ${offer.windowNote}` : ""}</span>
         <span className="tag">{offer.membershipRequired ? t.offer.membership : t.offer.noMembership}</span>
         {offer.brandKind === "online" && <span className="tag">{t.home.online}</span>}
@@ -70,8 +71,8 @@ export function OfferCard({
       {offer.conditions && (
         <p className="text-sm text-muted"><b>{t.offer.conditions}:</b> {offer.conditions}</p>
       )}
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <a href={offer.officialUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm text-accent underline">
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3">
+        <a href={offer.officialUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm font-semibold text-accent underline">
           {t.offer.official}: {hostname(offer.officialUrl)} ↗
         </a>
         <span className="ml-auto" />

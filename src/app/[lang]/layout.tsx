@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fffaf5" },
-    { media: "(prefers-color-scheme: dark)", color: "#1b1716" },
+    { media: "(prefers-color-scheme: light)", color: "#fff6ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#1d1613" },
   ],
 };
 
@@ -42,10 +42,11 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={htmlLang(lang)}>
       <body className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-[1000] border-b border-border bg-surface/95 backdrop-blur">
+        <header className="sticky top-0 z-[1000] bg-bg/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-4 py-2.5 sm:gap-2">
-            <Link href={`/${lang}`} className="mr-auto min-w-0 truncate text-base font-bold sm:text-lg" aria-label={SITE.name[lang]}>
-              {SITE.emoji} <span className="hidden sm:inline">{SITE.name[lang]}</span>
+            <Link href={`/${lang}`} className="mr-auto flex min-w-0 items-center gap-2 text-base font-extrabold tracking-tight sm:text-lg" aria-label={SITE.name[lang]}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-butter text-lg">{SITE.emoji}</span>
+              <span className="hidden truncate sm:inline">{SITE.name[lang]}</span>
             </Link>
             {hasRole(me, "moderator") && (
               <Link href={`/${lang}/admin`} className="btn" aria-label={t.nav.admin}>⚙<span className="hidden sm:inline">{t.nav.admin}</span></Link>
@@ -56,7 +57,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>
-        <footer className="border-t border-border px-4 py-5 text-center text-xs text-muted">
+        <footer className="mt-8 bg-accent-soft px-4 py-8 text-center text-xs text-muted">
           <p>{t.footer.disclaimer}</p>
           {SITE.donateUrl && (
             <p className="mt-3 flex flex-col items-center gap-1.5">
