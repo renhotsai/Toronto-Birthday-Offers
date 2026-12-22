@@ -1,5 +1,5 @@
 import {
-  boolean, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp,
+  boolean, index, integer, pgEnum, pgTable, serial, text, timestamp,
 } from "drizzle-orm/pg-core";
 import { BRAND_KINDS, CATEGORIES, ROLES, WINDOWS } from "../lib/constants";
 
