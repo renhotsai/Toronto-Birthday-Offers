@@ -61,6 +61,7 @@ export const zh: Dictionary = {
   brand: {
     offers: "生日優惠",
     back: "← 所有優惠",
+    more: (category: string) => `更多${category}優惠`,
   },
   submit: {
     title: "分享一個生日優惠",

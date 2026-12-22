@@ -43,8 +43,8 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
     <html lang={htmlLang(lang)}>
       <body className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-[1000] bg-bg/90 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-4 py-2.5 sm:gap-2">
-            <Link href={`/${lang}`} className="mr-auto flex min-w-0 items-center gap-2 text-base font-extrabold tracking-tight sm:text-lg" aria-label={SITE.name[lang]}>
+          <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-4 py-2.5 sm:gap-2 [&_.btn]:px-3 [&_.btn]:text-[13px] sm:[&_.btn]:px-4 sm:[&_.btn]:text-sm">
+            <Link href={`/${lang}`} className="mr-auto flex shrink-0 items-center gap-2 text-base font-extrabold tracking-tight sm:text-lg" aria-label={SITE.name[lang]}>
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-butter text-lg">{SITE.emoji}</span>
               <span className="hidden truncate sm:inline">{SITE.name[lang]}</span>
             </Link>

@@ -59,6 +59,7 @@ export const en = {
   brand: {
     offers: "Birthday offers",
     back: "← All offers",
+    more: (category: string) => `More in ${category}`,
   },
   submit: {
     title: "Share a birthday offer",
