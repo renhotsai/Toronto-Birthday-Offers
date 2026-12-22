@@ -1,7 +1,7 @@
 import {
-  boolean, doublePrecision, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex,
+  boolean, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp,
 } from "drizzle-orm/pg-core";
-import { BRAND_KINDS, CATEGORIES, REPORT_KINDS, ROLES, VOTE_KINDS, WINDOWS } from "../lib/constants";
+import { BRAND_KINDS, CATEGORIES, ROLES, VOTE_KINDS, WINDOWS } from "../lib/constants";
 
 export * from "../lib/constants";
 
@@ -63,8 +63,6 @@ export const brandKind = pgEnum("brand_kind", BRAND_KINDS);
 export const offerWindow = pgEnum("offer_window", WINDOWS);
 export const offerState = pgEnum("offer_state", ["active", "hidden", "merged"]);
 export const voteKind = pgEnum("vote_kind", VOTE_KINDS);
-export const locationSource = pgEnum("location_source", ["osm", "manual"]);
-export const reportKind = pgEnum("report_kind", REPORT_KINDS);
 
 export const brands = pgTable("brands", {
   id: serial("id").primaryKey(),
@@ -101,24 +99,6 @@ export const offers = pgTable("offers", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("offers_brand_idx").on(t.brandId), index("offers_state_idx").on(t.state)]);
 
-export const locations = pgTable("locations", {
-  id: serial("id").primaryKey(),
-  brandId: integer("brand_id").notNull().references(() => brands.id, { onDelete: "cascade" }),
-  name: text("name"),
-  address: text("address"),
-  lat: doublePrecision("lat").notNull(),
-  lng: doublePrecision("lng").notNull(),
-  source: locationSource("source").notNull(),
-  // e.g. "node/123"; lets re-imports skip stores we already have.
-  osmId: text("osm_id"),
-  // Hidden after a confirmed report (closed / not participating / wrong). Re-imports never un-hide.
-  hidden: boolean("hidden").notNull().default(false),
-  hiddenReason: reportKind("hidden_reason"),
-  // Who added it (users on /submit, moderators in admin); null for imports and seed data.
-  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("locations_brand_idx").on(t.brandId), uniqueIndex("locations_osm_idx").on(t.osmId)]);
-
 export const offerVotes = pgTable("offer_votes", {
   offerId: integer("offer_id").notNull().references(() => offers.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
@@ -126,17 +106,5 @@ export const offerVotes = pgTable("offer_votes", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.offerId, t.userId] })]);
 
-export const locationReports = pgTable("location_reports", {
-  id: serial("id").primaryKey(),
-  locationId: integer("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  kind: reportKind("kind").notNull(),
-  note: text("note"),
-  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-  resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "set null" }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [uniqueIndex("location_reports_once_idx").on(t.locationId, t.userId, t.kind)]);
-
 export type Brand = typeof brands.$inferSelect;
 export type Offer = typeof offers.$inferSelect;
-export type Location = typeof locations.$inferSelect;
