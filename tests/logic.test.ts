@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { authBaseURL } from "@/lib/auth-url";
 import { slugify, verificationStatus } from "@/lib/status";
-import { submissionSchema } from "@/lib/validation";
+import { contactSchema, submissionSchema } from "@/lib/validation";
 
 describe("verificationStatus", () => {
   const now = new Date("2026-10-27T12:00:00Z");
@@ -75,5 +75,16 @@ describe("log", () => {
     const { errorFields } = await import("@/lib/log");
     const out = JSON.stringify(errorFields(new Error("Failed query: insert into t\nparams: secret@example.com", { cause: "boom\nparams: secret@example.com" })));
     expect(out).not.toContain("secret@example.com");
+  });
+});
+
+describe("contactSchema", () => {
+  it("accepts an email and a message", () => {
+    expect(contactSchema.safeParse({ email: "a@b.co", message: "Hello there" }).success).toBe(true);
+  });
+  it("rejects a bad email or a too-short / too-long message", () => {
+    expect(contactSchema.safeParse({ email: "nope", message: "Hello there" }).success).toBe(false);
+    expect(contactSchema.safeParse({ email: "a@b.co", message: "hi" }).success).toBe(false);
+    expect(contactSchema.safeParse({ email: "a@b.co", message: "x".repeat(2001) }).success).toBe(false);
   });
 });

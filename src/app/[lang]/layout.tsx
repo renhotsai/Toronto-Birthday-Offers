@@ -57,7 +57,17 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>
-        <footer className="mt-8 bg-accent-soft px-4 py-8 text-center text-xs text-muted">
+        {process.env.CONTACT_EMAIL && (
+          <Link
+            href={`/${lang}/contact`}
+            aria-label={t.nav.contact}
+            title={t.nav.contact}
+            className="btn btn-primary fixed right-4 bottom-4 z-[1000] size-12 !p-0 text-xl shadow-lg"
+          >
+            ✉
+          </Link>
+        )}
+        <footer className="mt-8 bg-accent-soft px-4 pt-8 pb-24 text-center text-xs text-muted">
           <p>{t.footer.disclaimer}</p>
           {SITE.donateUrl && (
             <p className="mt-3 flex flex-col items-center gap-1.5">

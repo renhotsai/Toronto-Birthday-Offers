@@ -6,6 +6,7 @@ export const en = {
     signIn: "Sign in",
     signOut: "Sign out",
     language: "中文",
+    contact: "Contact me",
   },
   home: {
     title: "Free stuff on your birthday in Toronto",
@@ -112,6 +113,15 @@ export const en = {
     pendingInvite: "(invited, not signed in yet)",
     empty: "Nothing here. 🎉",
     forbidden: "You don't have access to this page.",
+  },
+  contact: {
+    title: "Contact me",
+    intro: "Spotted a mistake, or have an idea? Leave your email and a message, and I\u2019ll reply by email.",
+    email: "Your email",
+    message: "Message",
+    send: "Send",
+    sending: "Sending…",
+    sent: "Thanks! Your message is on its way. 🎉",
   },
   footer: {
     disclaimer: "Offers are shared by the community and change often. Always confirm with the business.",

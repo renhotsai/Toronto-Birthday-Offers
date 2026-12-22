@@ -8,6 +8,7 @@ export const zh: Dictionary = {
     signIn: "登入",
     signOut: "登出",
     language: "EN",
+    contact: "聯絡我",
   },
   home: {
     title: "多倫多生日免費好康",
@@ -114,6 +115,15 @@ export const zh: Dictionary = {
     role: "角色",
     empty: "目前沒有項目 🎉",
     forbidden: "你沒有權限查看這個頁面。",
+  },
+  contact: {
+    title: "聯絡我",
+    intro: "發現錯誤或有想法嗎？留下你的 Email 和訊息，我會用 Email 回覆你。",
+    email: "你的 Email",
+    message: "訊息",
+    send: "送出",
+    sending: "送出中…",
+    sent: "謝謝！訊息已送出。🎉",
   },
   footer: {
     disclaimer: "優惠由社群分享，條款常會變動，請務必先向店家確認。",
