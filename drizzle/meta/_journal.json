@@ -15,6 +15,13 @@
       "when": 1793156291763,
       "tag": "0001_location_created_by",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797899460421,
+      "tag": "0002_drop_locations",
+      "breakpoints": true
     }
   ]
 }
