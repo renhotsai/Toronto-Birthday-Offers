@@ -54,6 +54,8 @@ export async function sendContact(input: unknown) {
     const { email, message, website } = contactSchema.parse(input);
     const to = process.env.CONTACT_EMAIL;
     if (!to) throw new Error("contact form is disabled");
+    // sendEmail only logs without a key; in production that would drop the message while telling the visitor it was sent.
+    if (process.env.NODE_ENV === "production" && !process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
     if (website) return; // honeypot: pretend it worked
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
     await sendEmail({
