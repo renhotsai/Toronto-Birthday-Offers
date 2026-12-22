@@ -30,7 +30,7 @@ export async function seedOffers(db: Db, seed: SeedOffer[]) {
       window: s.window,
       windowNote: s.windowNote ?? null,
       membershipRequired: s.membershipRequired,
-      officialUrl: s.officialUrl,
+      officialUrl: s.officialUrl ?? null,
     });
     added++;
   }
