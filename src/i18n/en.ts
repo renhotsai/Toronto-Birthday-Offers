@@ -114,6 +114,8 @@ export const en = {
   },
   footer: {
     disclaimer: "Offers are shared by the community and change often. Always confirm with the business.",
+    donate: "Buy me a coffee",
+    donateNote: "Free to use. Optional support helps cover hosting.",
   },
   errors: {
     generic: "Something went wrong.",

@@ -116,6 +116,8 @@ export const zh: Dictionary = {
   },
   footer: {
     disclaimer: "優惠由社群分享，條款常會變動，請務必先向店家確認。",
+    donate: "請我喝杯咖啡",
+    donateNote: "網站免費使用，自願贊助可以分擔主機費用。",
   },
   errors: {
     generic: "發生錯誤。",
