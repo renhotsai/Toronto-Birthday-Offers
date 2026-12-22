@@ -72,6 +72,7 @@ export const zh: Dictionary = {
     newBrandHint: "新品牌：請簡單介紹一下。",
     brandKind: "類型",
     category: "類別",
+    choose: "請選擇…",
     website: "品牌官網",
     existingBrand: (name: string) => `✓ 網站上已經有 ${name}。`,
     offerTitle: "優惠內容（英文）",
