@@ -15,11 +15,10 @@ export type OfferSummary = {
   titleZh: string | null;
   details: string;
   detailsZh: string | null;
-  conditions: string;
   window: Window;
   windowNote: string | null;
   membershipRequired: boolean;
-  officialUrl: string;
+  officialUrl: string | null;
   verifiedAt: string | null;
   validVotes: number;
   expiredVotes: number;
@@ -42,7 +41,6 @@ const summaryColumns = {
   titleZh: offers.titleZh,
   details: offers.details,
   detailsZh: offers.detailsZh,
-  conditions: offers.conditions,
   window: offers.window,
   windowNote: offers.windowNote,
   membershipRequired: offers.membershipRequired,

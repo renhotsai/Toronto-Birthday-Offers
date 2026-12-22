@@ -41,7 +41,7 @@ describe.skipIf(!hasTestDb)("database", () => {
   });
   afterAll(async () => db?.$client.end());
 
-  const offerInput = { title: "Free cupcake", titleZh: null, details: "", detailsZh: null, conditions: "", window: "day" as const, windowNote: null, membershipRequired: false, officialUrl: "https://example.com" };
+  const offerInput = { title: "Free cupcake", titleZh: null, details: "", detailsZh: null, window: "day" as const, windowNote: null, membershipRequired: false, officialUrl: "https://example.com" };
 
   it("seeds every offer as unverified, and re-seeding adds nothing", async () => {
     const all = await listOffers(db);
@@ -74,6 +74,13 @@ describe.skipIf(!hasTestDb)("database", () => {
     const brand = one(await db.select().from(brands).where(eq(brands.slug, "starbucks")));
     for (let i = 2; i < m.DAILY_SUBMISSION_LIMIT; i++) await m.createSubmission(db, u, { brandId: brand.id, offer: offerInput });
     await expect(m.createSubmission(db, u, { brandId: brand.id, offer: offerInput })).rejects.toMatchObject({ code: "rate_limited" });
+  });
+
+  it("stores an offer without an official link", async () => {
+    const u = await makeUser(db);
+    const res = await m.createSubmission(db, u, { newBrand: { name: "Corner Deli", kind: "local", category: "food" }, offer: { ...offerInput, officialUrl: null } });
+    const page = await getBrandPage(db, res.brandSlug);
+    expect(page?.offers[0]?.officialUrl).toBeNull();
   });
 
   it("keeps one vote per user and lets them change it", async () => {

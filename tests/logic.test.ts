@@ -48,7 +48,12 @@ describe("submissionSchema", () => {
   });
   it("rejects non-http official links", () => {
     expect(submissionSchema.safeParse({ brandId: 1, offer: { ...offer, officialUrl: "javascript:alert(1)" } }).success).toBe(false);
-    expect(submissionSchema.safeParse({ brandId: 1, offer: { ...offer, officialUrl: "" } }).success).toBe(false);
+  });
+  it("allows a missing official link and stores it as null", () => {
+    for (const officialUrl of [undefined, ""]) {
+      const res = submissionSchema.safeParse({ brandId: 1, offer: { ...offer, officialUrl } });
+      expect(res.success && res.data.offer.officialUrl).toBe(null);
+    }
   });
 });
 

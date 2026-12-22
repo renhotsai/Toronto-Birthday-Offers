@@ -62,19 +62,22 @@ export function OfferCard({
         </div>
       </div>
       <h3 className="text-lg leading-snug font-bold">{title}</h3>
-      <div className="flex flex-wrap gap-1.5">
-        <span className="tag">{t.window[offer.window]}{offer.windowNote ? ` · ${offer.windowNote}` : ""}</span>
-        <span className="tag">{offer.membershipRequired ? t.offer.membership : t.offer.noMembership}</span>
-        {offer.brandKind === "online" && <span className="tag">{t.home.online}</span>}
-      </div>
-      {details && <p className="text-sm">{details}</p>}
-      {offer.conditions && (
-        <p className="text-sm text-muted"><b>{t.offer.conditions}:</b> {offer.conditions}</p>
-      )}
+      <p className="text-sm text-muted">
+        {[
+          t.window[offer.window] + (offer.windowNote ? ` · ${offer.windowNote}` : ""),
+          offer.membershipRequired ? t.offer.membership : t.offer.noMembership,
+          offer.brandKind === "online" ? t.home.online : null,
+        ].filter(Boolean).join(" · ")}
+      </p>
+      {details && <p className="line-clamp-3 text-sm">{details}</p>}
       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3">
-        <a href={offer.officialUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm font-semibold text-accent underline">
-          {t.offer.official}: {hostname(offer.officialUrl)} ↗
-        </a>
+        {offer.officialUrl ? (
+          <a href={offer.officialUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm font-semibold text-accent underline">
+            {t.offer.official}: {hostname(offer.officialUrl)} ↗
+          </a>
+        ) : (
+          <span className="text-sm text-muted">{t.offer.noLink}</span>
+        )}
         <span className="ml-auto" />
         <VoteButtons offerId={offer.id} lang={lang} valid={offer.validVotes} expired={offer.expiredVotes} myVote={myVote} signedIn={signedIn} />
       </div>
