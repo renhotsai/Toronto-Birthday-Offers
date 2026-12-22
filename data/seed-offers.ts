@@ -89,9 +89,6 @@ export const SEED_OFFERS: SeedOffer[] = [
   { brand: "Hotel Gelato", kind: "chain", category: "dessert",
     title: "Free gelato", titleZh: "免費一份 gelato",
     conditions: "Newsletter subscriber.", window: "day", membershipRequired: true },
-  { brand: "MILK (Queen St W)", kind: "local", category: "dessert",
-    title: "Free soft serve cone", titleZh: "免費霜淇淋甜筒",
-    conditions: "Walk in and show ID.", window: "day", membershipRequired: false },
   { brand: "Menchie's", kind: "chain", category: "dessert", website: "https://www.menchies.ca",
     title: "Free frozen yogurt", titleZh: "免費優格",
     details: "No recent source found; needs checking.", conditions: "MyMenchie's member.", window: "day", membershipRequired: true },
@@ -114,9 +111,6 @@ export const SEED_OFFERS: SeedOffer[] = [
   { brand: "Kiehl's", kind: "chain", category: "beauty", website: "https://www.kiehls.ca",
     title: "Birthday beauty gift", titleZh: "生日小禮",
     conditions: "My Kiehl's Rewards member.", window: "month", membershipRequired: true },
-  { brand: "Shoppers Drug Mart", kind: "chain", category: "retail", website: "https://www.shoppersdrugmart.ca",
-    title: "PC Optimum surprise birthday offer", titleZh: "PC Optimum 生日驚喜優惠",
-    details: "Details vary by member.", conditions: "PC Optimum member.", window: "month", membershipRequired: true },
 
   // ---- Entertainment ----
   { brand: "Medieval Times Toronto", kind: "local", category: "entertainment", website: "https://www.medievaltimes.com",
@@ -127,8 +121,4 @@ export const SEED_OFFERS: SeedOffer[] = [
     title: "Birthday player plays free", titleZh: "壽星免費玩一場",
     conditions: "Select locations; rest of the group pays.", window: "custom", windowNote: "Within 2 days of your birthday",
     membershipRequired: false, officialUrl: "https://trapped.com/events" },
-  { brand: "Escape Manor", kind: "chain", category: "entertainment",
-    title: "Birthday player plays free", titleZh: "壽星免費入場",
-    conditions: "Rest of the group pays.", window: "custom", windowNote: "Within 3 days of your birthday",
-    membershipRequired: false },
 ];
