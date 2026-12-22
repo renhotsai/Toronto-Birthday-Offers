@@ -88,7 +88,7 @@ export function Explorer({
       {filtered.length === 0 ? (
         <p className="card text-center text-muted">{t.home.empty}</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((o) => (
             <OfferCard key={o.id} offer={o} lang={lang} myVote={myVotes[o.id]} signedIn={signedIn} />
           ))}

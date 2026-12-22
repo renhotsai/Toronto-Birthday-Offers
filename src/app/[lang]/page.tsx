@@ -20,10 +20,10 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <section className="relative mb-6 overflow-hidden rounded-[2rem] bg-accent-soft px-6 py-8 sm:px-10 sm:py-12">
+      <section className="relative mb-6 overflow-hidden rounded-[2rem] bg-accent-soft px-6 py-7 sm:px-10 sm:py-9">
         <span aria-hidden className="absolute -top-8 -right-8 size-40 rounded-full bg-butter" />
         <span aria-hidden className="absolute right-24 -bottom-10 size-24 rounded-full bg-accent/20" />
-        <h1 className="relative max-w-2xl text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">{t.home.title}</h1>
+        <h1 className="relative max-w-2xl text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">{t.home.title}</h1>
         <p className="relative mt-3 max-w-xl text-base text-muted sm:text-lg">{t.home.subtitle}</p>
       </section>
       <Suspense>
