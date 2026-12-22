@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { hideOffer, mergeOffer, setUserRole, updateOffer, verifyOffer, type ActionResult } from "@/app/actions";
+import { hideOffer, inviteStaff, mergeOffer, setUserRole, updateOffer, verifyOffer, type ActionResult } from "@/app/actions";
 import { getDictionary, type Locale } from "@/i18n";
 import { ROLES, type Role } from "@/lib/constants";
 import type { OfferSummary } from "@/lib/data";
@@ -99,5 +99,32 @@ export function RoleSelect({ userId, role, disabled }: { userId: string; role: R
       </select>
       {error && <span className="text-xs text-accent">{error}</span>}
     </>
+  );
+}
+
+export function InviteForm({ lang }: { lang: Locale }) {
+  const t = getDictionary(lang).admin;
+  const { pending, error, run } = useAction();
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("moderator");
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          const res = await inviteStaff({ email, role });
+          if (res.ok) setEmail("");
+          return res;
+        });
+      }}
+    >
+      <input className="input max-w-xs" type="email" required placeholder={t.inviteEmail} value={email} onChange={(e) => setEmail(e.target.value)} />
+      <select className="chip" value={role} onChange={(e) => setRole(e.target.value)}>
+        {ROLES.filter((r) => r !== "user").map((r) => <option key={r} value={r}>{r}</option>)}
+      </select>
+      <button type="submit" className="btn btn-primary" disabled={pending}>{t.invite}</button>
+      {error && <span className="text-xs text-accent" role="alert">{error}</span>}
+    </form>
   );
 }

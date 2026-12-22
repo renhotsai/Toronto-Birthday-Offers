@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, ilike, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNotNull, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { one } from "@/db/rows";
-import { brands, offers, user, type Category, type Window } from "@/db/schema";
+import { brands, offers, staffInvites, user, type Category, type Window } from "@/db/schema";
 import { SITE } from "./site";
 
 export type OfferSummary = {
@@ -119,4 +119,13 @@ export async function getModerationCounts(db: Db, now = new Date()): Promise<Mod
 
 export async function listUsers(db: Db) {
   return db.select({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt)).limit(200);
+}
+
+// Invited but not signed in yet.
+export async function listPendingInvites(db: Db) {
+  return db
+    .select({ email: staffInvites.email, role: staffInvites.role })
+    .from(staffInvites)
+    .where(notExists(db.select({ one: sql`1` }).from(user).where(eq(user.email, staffInvites.email))))
+    .orderBy(desc(staffInvites.createdAt));
 }

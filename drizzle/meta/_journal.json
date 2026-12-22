@@ -36,6 +36,13 @@
       "when": 1797957129650,
       "tag": "0004_empty_devos",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797957713277,
+      "tag": "0005_flowery_vampiro",
+      "breakpoints": true
     }
   ]
 }

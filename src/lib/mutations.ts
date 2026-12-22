@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { Db } from "@/db";
 import { one } from "@/db/rows";
-import { brands, offers, user, type Role } from "@/db/schema";
+import { brands, offers, staffInvites, user, type Role } from "@/db/schema";
 import { slugify } from "./status";
 import type { OfferInput, Submission } from "./validation";
 
@@ -99,4 +99,11 @@ export async function setUserRole(db: Db, actor: Actor, userId: string, role: Ro
   if (userId === actor.id) throw new MutationError("invalid"); // admins can't lock themselves out
   const res = await db.update(user).set({ role, updatedAt: new Date() }).where(and(eq(user.id, userId), ne(user.role, role))).returning({ id: user.id });
   return res.length > 0;
+}
+
+// Invite by email: an existing account gets the role now, anyone else gets it when they first sign in.
+export async function inviteStaff(db: Db, actor: Actor, email: string, role: Exclude<Role, "user">) {
+  const updated = await db.update(user).set({ role, updatedAt: new Date() }).where(and(eq(user.email, email), ne(user.id, actor.id))).returning({ id: user.id });
+  if (updated.length) return;
+  await db.insert(staffInvites).values({ email, role, invitedBy: actor.id }).onConflictDoUpdate({ target: staffInvites.email, set: { role } });
 }

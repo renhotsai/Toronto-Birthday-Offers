@@ -20,6 +20,14 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Emails an admin has invited as staff. Only staff can sign in; the role applies when the account is first created.
+export const staffInvites = pgTable("staff_invites", {
+  email: text("email").primaryKey(),
+  role: userRole("role").notNull(),
+  invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

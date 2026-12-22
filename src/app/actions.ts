@@ -7,7 +7,7 @@ import { userRole } from "@/db/schema";
 import { errorFields, log } from "@/lib/log";
 import * as m from "@/lib/mutations";
 import { AuthError, getCurrentUser, requireUser } from "@/lib/session";
-import { offerInputSchema, reportSchema, submissionSchema } from "@/lib/validation";
+import { inviteSchema, offerInputSchema, reportSchema, submissionSchema } from "@/lib/validation";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
@@ -71,5 +71,12 @@ export async function mergeOffer(offerId: unknown, intoId: unknown) {
 export async function setUserRole(userId: unknown, role: unknown) {
   return run("setUserRole", async () => {
     await m.setUserRole(db, await requireUser("admin"), z.string().min(1).parse(userId), z.enum(userRole.enumValues).parse(role));
+  });
+}
+
+export async function inviteStaff(input: unknown) {
+  return run("inviteStaff", async () => {
+    const { email, role } = inviteSchema.parse(input);
+    await m.inviteStaff(db, await requireUser("admin"), email, role);
   });
 }

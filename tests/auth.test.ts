@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db";
+import { staffInvites } from "@/db/schema";
 import { freshDb, hasTestDb } from "./helpers";
 
 // Runs the real Better Auth magic-link flow against the test database.
@@ -24,7 +25,7 @@ describe.skipIf(!hasTestDb)("auth", () => {
     spy.mockRestore();
     expect(res.status).toBe(200);
     const link = logged.join("\n").match(/https?:\/\/\S+/)?.[0];
-    expect(link).toBeTruthy();
+    if (!link) return undefined; // not staff: no link was sent
 
     const verify = await auth.handler(new Request(link!, { headers: { Origin: "http://localhost:3000" } }));
     expect([200, 302]).toContain(verify.status);
@@ -37,7 +38,12 @@ describe.skipIf(!hasTestDb)("auth", () => {
     expect(await signIn("boss@example.com")).toMatchObject({ email: "boss@example.com", role: "admin" });
   });
 
-  it("gives everyone else the user role", async () => {
-    expect(await signIn("someone@example.com")).toMatchObject({ role: "user" });
+  it("signs in invited staff with the invited role", async () => {
+    await db.insert(staffInvites).values({ email: "mod@example.com", role: "moderator" });
+    expect(await signIn("mod@example.com")).toMatchObject({ email: "mod@example.com", role: "moderator" });
+  });
+
+  it("sends no link to anyone who isn't staff", async () => {
+    expect(await signIn("someone@example.com")).toBeUndefined();
   });
 });
