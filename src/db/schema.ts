@@ -92,6 +92,8 @@ export const offers = pgTable("offers", {
   state: offerState("state").notNull().default("active"),
   mergedIntoId: integer("merged_into_id"),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  // Set when a visitor reports the offer as expired; cleared when a moderator re-verifies it.
+  reportedAt: timestamp("reported_at", { withTimezone: true }),
   verifiedBy: text("verified_by").references(() => user.id, { onDelete: "set null" }),
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

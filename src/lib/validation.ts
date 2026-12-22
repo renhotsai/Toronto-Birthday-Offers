@@ -38,7 +38,7 @@ export const submissionSchema = z
   })
   .refine((s) => !!s.brandId !== !!s.newBrand, { message: "Choose an existing brand or create a new one" });
 
-export const voteSchema = z.object({ offerId: z.coerce.number().int().positive(), kind: z.enum(["valid", "expired"]) });
+export const reportSchema = z.object({ offerId: z.coerce.number().int().positive() });
 
 export type Submission = z.infer<typeof submissionSchema>;
 export type OfferInput = z.infer<typeof offerInputSchema>;

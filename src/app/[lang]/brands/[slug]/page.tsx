@@ -6,8 +6,7 @@ import { OfferCard } from "@/components/OfferCard";
 import { CATEGORY_ICON } from "@/lib/constants";
 import { db } from "@/db";
 import { getDictionary, hasLocale } from "@/i18n";
-import { getBrandPage, getUserVotes, listOffers } from "@/lib/data";
-import { getCurrentUser } from "@/lib/session";
+import { getBrandPage, listOffers } from "@/lib/data";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/brands/[slug]">): Promise<Metadata> {
   const { lang, slug } = await params;
@@ -32,8 +31,6 @@ export default async function BrandPage({ params }: PageProps<"/[lang]/brands/[s
   const page = await getBrandPage(db, slug);
   if (!page) notFound();
   const t = getDictionary(lang);
-  const me = await getCurrentUser();
-  const myVotes = me ? await getUserVotes(db, me.id) : {};
   const { brand } = page;
   // Other brands in the same category fill the page and help people keep browsing.
   const seen = new Set<string>([brand.slug]);
@@ -62,7 +59,7 @@ export default async function BrandPage({ params }: PageProps<"/[lang]/brands/[s
         <h2 className="text-xl font-extrabold">{t.brand.offers}</h2>
         <div className="grid items-stretch gap-4">
         {page.offers.map((o) => (
-          <OfferCard key={o.id} offer={o} lang={lang} myVote={myVotes[o.id]} signedIn={!!me} linkBrand={false} />
+          <OfferCard key={o.id} offer={o} lang={lang} linkBrand={false} />
         ))}
         </div>
       </section>

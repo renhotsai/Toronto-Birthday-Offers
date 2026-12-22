@@ -8,12 +8,10 @@ import type { OfferSummary } from "@/lib/data";
 import { OfferCard } from "./OfferCard";
 
 export function Explorer({
-  lang, offers, myVotes, signedIn,
+  lang, offers,
 }: {
   lang: Locale;
   offers: OfferSummary[];
-  myVotes: Record<number, "valid" | "expired">;
-  signedIn: boolean;
 }) {
   const t = getDictionary(lang);
   const router = useRouter();
@@ -103,7 +101,7 @@ export function Explorer({
       ) : (
         <div className="grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((o) => (
-            <OfferCard key={o.id} offer={o} lang={lang} myVote={myVotes[o.id]} signedIn={signedIn} />
+            <OfferCard key={o.id} offer={o} lang={lang} />
           ))}
         </div>
       )}

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { one } from "@/db/rows";
-import { brands, offers, offerVotes, user, type Category, type Window } from "@/db/schema";
+import { brands, offers, user, type Category, type Window } from "@/db/schema";
 import { SITE } from "./site";
 
 export type OfferSummary = {
@@ -20,15 +20,11 @@ export type OfferSummary = {
   membershipRequired: boolean;
   officialUrl: string | null;
   verifiedAt: string | null;
-  validVotes: number;
-  expiredVotes: number;
+  reportedAt: string | null;
   sharedBy: string | null;
 };
 
 export type OfferFilters = { category?: Category; window?: Window; noMembership?: boolean; q?: string };
-
-const validVotes = sql<number>`(select count(*)::int from ${offerVotes} v where v.offer_id = ${offers.id} and v.kind = 'valid')`;
-const expiredVotes = sql<number>`(select count(*)::int from ${offerVotes} v where v.offer_id = ${offers.id} and v.kind = 'expired')`;
 
 const summaryColumns = {
   id: offers.id,
@@ -46,13 +42,12 @@ const summaryColumns = {
   membershipRequired: offers.membershipRequired,
   officialUrl: offers.officialUrl,
   verifiedAt: offers.verifiedAt,
-  validVotes,
-  expiredVotes,
+  reportedAt: offers.reportedAt,
   sharedBy: user.name,
 };
 
-type SummaryRow = Omit<OfferSummary, "verifiedAt"> & { verifiedAt: Date | null };
-const toSummary = (r: SummaryRow): OfferSummary => ({ ...r, verifiedAt: r.verifiedAt?.toISOString() ?? null });
+type SummaryRow = Omit<OfferSummary, "verifiedAt" | "reportedAt"> & { verifiedAt: Date | null; reportedAt: Date | null };
+const toSummary = (r: SummaryRow): OfferSummary => ({ ...r, verifiedAt: r.verifiedAt?.toISOString() ?? null, reportedAt: r.reportedAt?.toISOString() ?? null });
 
 function escapeLike(s: string) {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -73,8 +68,8 @@ export async function listOffers(db: Db, filters: OfferFilters = {}): Promise<Of
     .innerJoin(brands, eq(offers.brandId, brands.id))
     .leftJoin(user, eq(offers.createdBy, user.id))
     .where(and(...where))
-    // Verified first, then what the community confirms most, then alphabetical.
-    .orderBy(sql`${offers.verifiedAt} is null`, desc(validVotes), asc(brands.name));
+    // Verified first, then alphabetical.
+    .orderBy(sql`${offers.verifiedAt} is null`, asc(brands.name));
   return rows.map(toSummary);
 }
 
@@ -95,14 +90,9 @@ export async function listBrandsForPicker(db: Db) {
   return db.select({ id: brands.id, name: brands.name, kind: brands.kind, category: brands.category }).from(brands).orderBy(asc(brands.name));
 }
 
-export async function getUserVotes(db: Db, userId: string) {
-  const rows = await db.select({ offerId: offerVotes.offerId, kind: offerVotes.kind }).from(offerVotes).where(eq(offerVotes.userId, userId));
-  return Object.fromEntries(rows.map((r) => [r.offerId, r.kind])) as Record<number, "valid" | "expired">;
-}
-
 // Shared by the admin tab counts and the tab lists, so a tab's count always matches its contents.
 const staleBefore = (now: Date) => new Date(now.getTime() - SITE.staleAfterDays * 24 * 60 * 60 * 1000);
-const unverifiedWhere = () => and(eq(offers.state, "active"), isNull(offers.verifiedAt));
+const unverifiedWhere = () => and(eq(offers.state, "active"), or(isNull(offers.verifiedAt), isNotNull(offers.reportedAt)));
 const staleWhere = (now: Date) => and(eq(offers.state, "active"), isNotNull(offers.verifiedAt), lt(offers.verifiedAt, staleBefore(now)));
 
 const moderationOffers = (db: Db) =>

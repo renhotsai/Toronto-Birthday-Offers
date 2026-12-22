@@ -50,10 +50,8 @@ export const en = {
     noMembership: "No sign-up",
     official: "Official terms",
     noLink: "No official link",
-    stillValid: "Still valid",
-    expired: "Expired",
-    signInToVote: "Sign in to vote",
-    likelyExpired: "Several people report this expired",
+    report: "Report expired",
+    reported: "Reported expired, awaiting a check",
     sharedBy: (name: string) => `Shared by ${name}`,
   },
   brand: {
@@ -64,7 +62,6 @@ export const en = {
   submit: {
     title: "Share a birthday offer",
     intro: "A link to the official terms helps others check it. New offers appear right away, marked “Unverified”.",
-    signInFirst: "Please sign in to share an offer.",
     brand: "Brand",
     brandPh: "Type the brand, e.g. Starbucks",
     newBrandHint: "New brand: tell us a bit about it.",
@@ -91,7 +88,7 @@ export const en = {
   },
   signIn: {
     title: "Sign in",
-    intro: "Browsing is free for everyone. Sign in to share offers and vote.",
+    intro: "Sign-in is for moderators and admins. Everyone else can browse and share without an account.",
     google: "Continue with Google",
     email: "Email",
     sendLink: "Email me a sign-in link",
@@ -112,7 +109,6 @@ export const en = {
     role: "Role",
     empty: "Nothing here. 🎉",
     forbidden: "You don't have access to this page.",
-    votes: (v: number, e: number) => `👍 ${v} · 👎 ${e}`,
   },
   footer: {
     disclaimer: "Offers are shared by the community and change often. Always confirm with the business.",
@@ -121,7 +117,6 @@ export const en = {
   },
   errors: {
     generic: "Something went wrong.",
-    rateLimited: "You've shared a lot today. Please try again tomorrow.",
     unauthorized: "Please sign in first.",
     forbidden: "Not allowed.",
   },

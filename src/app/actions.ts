@@ -6,14 +6,14 @@ import { db } from "@/db";
 import { userRole } from "@/db/schema";
 import { errorFields, log } from "@/lib/log";
 import * as m from "@/lib/mutations";
-import { AuthError, requireUser } from "@/lib/session";
-import { offerInputSchema, submissionSchema, voteSchema } from "@/lib/validation";
+import { AuthError, getCurrentUser, requireUser } from "@/lib/session";
+import { offerInputSchema, reportSchema, submissionSchema } from "@/lib/validation";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
   | {
       ok: false;
-      error: "unauthorized" | "forbidden" | "rate_limited" | "not_found" | "invalid" | "generic";
+      error: "unauthorized" | "forbidden" | "not_found" | "invalid" | "generic";
       issues?: string[];
     };
 
@@ -41,14 +41,11 @@ async function run<T>(action: string, fn: () => Promise<T>, { revalidate = true 
 const id = z.coerce.number().int().positive();
 
 export async function submitOffer(input: unknown) {
-  return run("submitOffer", async () => m.createSubmission(db, await requireUser(), submissionSchema.parse(input)));
+  return run("submitOffer", async () => m.createSubmission(db, await getCurrentUser(), submissionSchema.parse(input)));
 }
 
-export async function vote(input: unknown) {
-  return run("vote", async () => {
-    const { offerId, kind } = voteSchema.parse(input);
-    await m.castVote(db, await requireUser(), offerId, kind);
-  });
+export async function reportExpired(input: unknown) {
+  return run("reportExpired", async () => m.reportExpired(db, reportSchema.parse(input).offerId));
 }
 
 // ---------- Moderators ----------

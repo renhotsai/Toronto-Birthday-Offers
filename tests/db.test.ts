@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db";
 import { one } from "@/db/rows";
 import type * as DbModule from "@/db";
-import { brands, offers, user } from "@/db/schema";
+import { offers, user } from "@/db/schema";
 import { getBrandPage, getModerationCounts, listOffers, listStaleOffers, listUnverifiedOffers } from "@/lib/data";
 import * as m from "@/lib/mutations";
 import type * as SessionModule from "@/lib/session";
@@ -25,6 +25,7 @@ vi.mock("@/lib/session", async (importOriginal) => {
   const real = await importOriginal<typeof SessionModule>();
   return {
     ...real,
+    getCurrentUser: async () => fake.user,
     requireUser: async (min: "user" | "moderator" | "admin" = "user") => {
       if (!fake.user) throw new real.AuthError("unauthorized");
       if (!real.hasRole(fake.user, min)) throw new real.AuthError("forbidden");
@@ -59,21 +60,16 @@ describe.skipIf(!hasTestDb)("database", () => {
     expect(await listOffers(db, { q: "%" })).toHaveLength(0);
   });
 
-  it("creates a new brand with its offer, and enforces the daily limit", async () => {
-    const u = await makeUser(db);
-    const res = await m.createSubmission(db, u, { newBrand: { name: "Corner Bakery", kind: "local", category: "dessert" }, offer: offerInput });
+  it("lets a signed-out visitor create a new brand with its offer", async () => {
+    const res = await m.createSubmission(db, null, { newBrand: { name: "Corner Bakery", kind: "local", category: "dessert" }, offer: offerInput });
     expect(res.brandSlug).toBe("corner-bakery");
     const page = await getBrandPage(db, "corner-bakery");
     expect(page?.offers).toHaveLength(1);
-    expect(page?.offers[0]?.sharedBy).toBe("User 1");
+    expect(page?.offers[0]).toMatchObject({ sharedBy: null, verifiedAt: null });
 
     // A second brand with the same name gets a distinct slug.
-    const again = await m.createSubmission(db, u, { newBrand: { name: "Corner Bakery", kind: "online", category: "dessert" }, offer: offerInput });
+    const again = await m.createSubmission(db, null, { newBrand: { name: "Corner Bakery", kind: "online", category: "dessert" }, offer: offerInput });
     expect(again.brandSlug).toBe("corner-bakery-2");
-
-    const brand = one(await db.select().from(brands).where(eq(brands.slug, "starbucks")));
-    for (let i = 2; i < m.DAILY_SUBMISSION_LIMIT; i++) await m.createSubmission(db, u, { brandId: brand.id, offer: offerInput });
-    await expect(m.createSubmission(db, u, { brandId: brand.id, offer: offerInput })).rejects.toMatchObject({ code: "rate_limited" });
   });
 
   it("stores an offer without an official link", async () => {
@@ -83,14 +79,20 @@ describe.skipIf(!hasTestDb)("database", () => {
     expect(page?.offers[0]?.officialUrl).toBeNull();
   });
 
-  it("keeps one vote per user and lets them change it", async () => {
-    const [a, b] = [await makeUser(db), await makeUser(db)];
-    const { id } = one(await listOffers(db, { q: "chipotle" }));
-    await m.castVote(db, a, id, "valid");
-    await m.castVote(db, b, id, "valid");
-    await m.castVote(db, a, id, "expired");
+  it("marks a reported offer for the queue until a moderator re-verifies it", async () => {
+    const mod = await makeUser(db, "moderator");
     const o = one(await listOffers(db, { q: "chipotle" }));
-    expect([o.validVotes, o.expiredVotes]).toEqual([1, 1]);
+    await m.verifyOffer(db, mod, o.id);
+    expect((await listUnverifiedOffers(db)).some((x) => x.id === o.id)).toBe(false);
+
+    await m.reportExpired(db, o.id);
+    expect(one(await listOffers(db, { q: "chipotle" })).reportedAt).not.toBeNull();
+    expect((await listUnverifiedOffers(db)).some((x) => x.id === o.id)).toBe(true);
+
+    await m.verifyOffer(db, mod, o.id);
+    expect(one(await listOffers(db, { q: "chipotle" })).reportedAt).toBeNull();
+    expect((await listUnverifiedOffers(db)).some((x) => x.id === o.id)).toBe(false);
+    await expect(m.reportExpired(db, 999999)).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("verifies, decays into the re-check queue, and hides", async () => {
@@ -117,28 +119,23 @@ describe.skipIf(!hasTestDb)("database", () => {
     expect(counts.stale).toBeGreaterThan(0);
   });
 
-  it("merges duplicates and carries votes over without double counting", async () => {
+  it("merges duplicates", async () => {
     const mod = await makeUser(db, "moderator");
-    const [voter1, voter2] = [await makeUser(db), await makeUser(db)];
     const target = one(await listOffers(db, { q: "booster" }));
-    const dup = await m.createSubmission(db, voter1, { brandId: target.brandId, offer: { ...offerInput, title: "Free smoothie dup" } });
-    await m.castVote(db, voter1, dup.offerId, "valid");
-    await m.castVote(db, voter2, dup.offerId, "valid");
-    await m.castVote(db, voter2, target.id, "expired");
+    const dup = await m.createSubmission(db, null, { brandId: target.brandId, offer: { ...offerInput, title: "Free smoothie dup" } });
 
     await m.mergeOffer(db, mod, dup.offerId, target.id);
-    const after = one(await listOffers(db, { q: "booster" }));
-    expect(after.id).toBe(target.id);
-    expect([after.validVotes, after.expiredVotes]).toEqual([1, 1]);
+    expect(one(await listOffers(db, { q: "booster" })).id).toBe(target.id);
     const merged = one(await db.select().from(offers).where(eq(offers.id, dup.offerId)));
     expect(merged).toMatchObject({ state: "merged", mergedIntoId: target.id });
     await expect(m.mergeOffer(db, mod, target.id, target.id)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("requires sign-in to submit an offer", async () => {
+  it("accepts a submission from the action with nobody signed in", async () => {
     const actions = await import("@/app/actions");
     fake.user = null;
-    expect(await actions.submitOffer({ brandId: 1, offer: offerInput })).toMatchObject({ ok: false, error: "unauthorized" });
+    expect(await actions.submitOffer({ brandId: 1, offer: { title: "Free cupcake", window: "day", membershipRequired: false } })).toMatchObject({ ok: true });
+    expect(await actions.verifyOffer(1)).toMatchObject({ ok: false, error: "unauthorized" });
   });
 
   it("lets admins change roles but not their own", async () => {

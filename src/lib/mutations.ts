@@ -1,14 +1,12 @@
-import { and, count, eq, gte, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { Db } from "@/db";
 import { one } from "@/db/rows";
-import { brands, offers, offerVotes, user, type Role } from "@/db/schema";
+import { brands, offers, user, type Role } from "@/db/schema";
 import { slugify } from "./status";
 import type { OfferInput, Submission } from "./validation";
 
-export const DAILY_SUBMISSION_LIMIT = 10;
-
 export class MutationError extends Error {
-  constructor(public code: "rate_limited" | "not_found" | "invalid") {
+  constructor(public code: "not_found" | "invalid") {
     super(code);
   }
 }
@@ -24,17 +22,8 @@ async function uniqueSlug(db: Db, name: string) {
   }
 }
 
-const dayBefore = (now: Date) => new Date(now.getTime() - 24 * 60 * 60 * 1000);
-
-export async function createSubmission(db: Db, actor: Actor, input: Submission, now = new Date()) {
-  const { n } = one(
-    await db
-      .select({ n: count() })
-      .from(offers)
-      .where(and(eq(offers.createdBy, actor.id), gte(offers.createdAt, dayBefore(now)))),
-  );
-  if (n >= DAILY_SUBMISSION_LIMIT) throw new MutationError("rate_limited");
-
+// Anyone can submit (actor is null when signed out); it goes live right away as "unverified".
+export async function createSubmission(db: Db, actor: Actor | null, input: Submission) {
   return db.transaction(async (tx) => {
     let brandId = input.brandId;
     let brandSlug: string;
@@ -49,7 +38,7 @@ export async function createSubmission(db: Db, actor: Actor, input: Submission, 
             kind: b.kind,
             category: b.category,
             website: b.website ?? null,
-            createdBy: actor.id,
+            createdBy: actor?.id ?? null,
           })
           .returning(),
       );
@@ -60,25 +49,21 @@ export async function createSubmission(db: Db, actor: Actor, input: Submission, 
       if (!existing) throw new MutationError("not_found");
       brandSlug = existing.slug;
     }
-    const offer = one(await tx.insert(offers).values({ ...input.offer, brandId: brandId!, createdBy: actor.id }).returning());
+    const offer = one(await tx.insert(offers).values({ ...input.offer, brandId: brandId!, createdBy: actor?.id ?? null }).returning());
     return { offerId: offer.id, brandSlug };
   });
 }
 
-// One vote per person per offer; voting again replaces it.
-export async function castVote(db: Db, actor: Actor, offerId: number, kind: "valid" | "expired") {
-  const [offer] = await db.select({ id: offers.id }).from(offers).where(and(eq(offers.id, offerId), eq(offers.state, "active")));
-  if (!offer) throw new MutationError("not_found");
-  await db
-    .insert(offerVotes)
-    .values({ offerId, userId: actor.id, kind })
-    .onConflictDoUpdate({ target: [offerVotes.offerId, offerVotes.userId], set: { kind, createdAt: new Date() } });
+// Anonymous: the offer stays visible but is marked "needs verification" until a moderator re-verifies or hides it.
+export async function reportExpired(db: Db, offerId: number, now = new Date()) {
+  const res = await db.update(offers).set({ reportedAt: now }).where(and(eq(offers.id, offerId), eq(offers.state, "active"))).returning({ id: offers.id });
+  if (!res.length) throw new MutationError("not_found");
 }
 
 // ---------- Moderator actions ----------
 
 export async function verifyOffer(db: Db, actor: Actor, offerId: number, now = new Date()) {
-  const res = await db.update(offers).set({ verifiedAt: now, verifiedBy: actor.id, updatedAt: now }).where(eq(offers.id, offerId)).returning({ id: offers.id });
+  const res = await db.update(offers).set({ verifiedAt: now, verifiedBy: actor.id, reportedAt: null, updatedAt: now }).where(eq(offers.id, offerId)).returning({ id: offers.id });
   if (!res.length) throw new MutationError("not_found");
 }
 
@@ -94,16 +79,11 @@ export async function hideOffer(db: Db, _actor: Actor, offerId: number) {
 }
 
 // Duplicate handling: hide the duplicate and point it at the surviving offer.
-// Votes on the duplicate are moved over unless the voter already voted on the target.
 export async function mergeOffer(db: Db, _actor: Actor, offerId: number, intoId: number) {
   if (offerId === intoId) throw new MutationError("invalid");
   await db.transaction(async (tx) => {
     const [target] = await tx.select({ id: offers.id }).from(offers).where(and(eq(offers.id, intoId), eq(offers.state, "active")));
     if (!target) throw new MutationError("not_found");
-    const dupVotes = await tx.select().from(offerVotes).where(eq(offerVotes.offerId, offerId));
-    if (dupVotes.length) {
-      await tx.insert(offerVotes).values(dupVotes.map((v) => ({ ...v, offerId: intoId }))).onConflictDoNothing();
-    }
     const res = await tx
       .update(offers)
       .set({ state: "merged", mergedIntoId: intoId, updatedAt: new Date() })
