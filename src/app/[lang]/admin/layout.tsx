@@ -22,7 +22,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
   const counts = await getModerationCounts(db);
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">{t.admin.title}</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">{t.admin.title}</h1>
       <AdminTabs lang={lang} counts={counts} isAdmin={hasRole(me, "admin")} />
       {children}
     </div>

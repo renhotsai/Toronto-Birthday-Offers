@@ -38,25 +38,29 @@ export default async function BrandPage({ params }: PageProps<"/[lang]/brands/[s
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Link href={`/${lang}`} className="text-sm text-muted hover:underline">{t.brand.back}</Link>
-        <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
-          {CATEGORY_ICON[brand.category]} {brand.name}
+      <div className="relative overflow-hidden rounded-[2rem] bg-accent-soft px-6 py-7 sm:px-10 sm:py-9">
+        <span aria-hidden className="absolute -top-10 -right-10 size-36 rounded-full bg-butter" />
+        <Link href={`/${lang}`} className="relative text-sm font-semibold text-muted hover:underline">{t.brand.back}</Link>
+        <h1 className="relative mt-3 flex items-center gap-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-butter text-2xl" role="img" aria-label={t.category[brand.category]}>{CATEGORY_ICON[brand.category]}</span>
+          {brand.name}
         </h1>
-        <div className="mt-2 flex flex-wrap gap-1.5 text-sm">
-          <span className="tag">{t.category[brand.category]}</span>
-          <span className="tag">{t.kind[brand.kind]}</span>
+        <div className="relative mt-4 flex flex-wrap gap-1.5 text-sm">
+          <span className="tag bg-surface">{t.category[brand.category]}</span>
+          <span className="tag bg-surface">{t.kind[brand.kind]}</span>
           {brand.website && (
-            <a href={brand.website} target="_blank" rel="noopener noreferrer nofollow" className="tag underline">{new URL(brand.website).hostname.replace(/^www\./, "")} ↗</a>
+            <a href={brand.website} target="_blank" rel="noopener noreferrer nofollow" className="tag bg-surface underline">{new URL(brand.website).hostname.replace(/^www\./, "")} ↗</a>
           )}
         </div>
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{t.brand.offers}</h2>
+        <h2 className="text-xl font-extrabold">{t.brand.offers}</h2>
+        <div className="grid items-stretch gap-4 md:grid-cols-2">
         {page.offers.map((o) => (
           <OfferCard key={o.id} offer={o} lang={lang} myVote={myVotes[o.id]} signedIn={!!me} linkBrand={false} />
         ))}
+        </div>
       </section>
     </div>
   );
