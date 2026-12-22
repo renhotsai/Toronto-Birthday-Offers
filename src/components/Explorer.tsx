@@ -58,7 +58,7 @@ export function Explorer({
             aria-label={t.home.search}
           />
         </div>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:gap-2 sm:grid sm:grid-cols-8 sm:overflow-visible">
+        <div className="hidden gap-2 sm:grid sm:grid-cols-8">
           {[null, ...CATEGORIES].map((c) => (
             <button
               key={c ?? "all"}
@@ -67,12 +67,21 @@ export function Explorer({
               aria-pressed={category === c}
               onClick={() => setParam("category", c && category !== c ? c : null)}
             >
-              <span className="leading-none sm:text-2xl">{c ? CATEGORY_ICON[c] : "🎈"}</span>
+              <span className="text-2xl leading-none">{c ? CATEGORY_ICON[c] : "🎈"}</span>
               <span>{c ? t.category[c] : t.home.allCategories}</span>
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            value={category ?? ""}
+            onChange={(e) => setParam("category", e.target.value || null)}
+            className="chip appearance-none pr-6 sm:hidden"
+            aria-label={t.home.allCategories}
+          >
+            <option value="">{t.home.allCategories}</option>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_ICON[c]} {t.category[c]}</option>)}
+          </select>
           <select
             value={timeWindow ?? ""}
             onChange={(e) => setParam("window", e.target.value || null)}
