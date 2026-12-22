@@ -29,11 +29,10 @@ const toDraft = (o: OfferSummary): OfferDraft => ({
   titleZh: o.titleZh ?? "",
   details: o.details,
   detailsZh: o.detailsZh ?? "",
-  conditions: o.conditions,
   window: o.window,
   windowNote: o.windowNote ?? "",
   membershipRequired: o.membershipRequired,
-  officialUrl: o.officialUrl,
+  officialUrl: o.officialUrl ?? "",
 });
 
 export function ModerationOffer({ lang, offer }: { lang: Locale; offer: OfferSummary }) {
@@ -53,10 +52,14 @@ export function ModerationOffer({ lang, offer }: { lang: Locale; offer: OfferSum
         {offer.sharedBy && <span className="text-muted">· {t.offer.sharedBy(offer.sharedBy)}</span>}
       </div>
       <p className="font-semibold">{offer.title}{offer.titleZh ? ` / ${offer.titleZh}` : ""}</p>
-      {offer.conditions && <p className="text-sm text-muted">{offer.conditions}</p>}
-      <a href={offer.officialUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm text-accent underline">
-        {hostname(offer.officialUrl)} ↗
-      </a>
+      {offer.details && <p className="text-sm text-muted">{offer.details}</p>}
+      {offer.officialUrl ? (
+        <a href={offer.officialUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm text-accent underline">
+          {hostname(offer.officialUrl)} ↗
+        </a>
+      ) : (
+        <span className="text-sm text-muted">{t.offer.noLink}</span>
+      )}
 
       {editing && (
         <form

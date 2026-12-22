@@ -23,11 +23,11 @@ export const offerInputSchema = z.object({
   titleZh: optionalText(120),
   details: z.string().trim().max(1000).default(""),
   detailsZh: optionalText(1000),
-  conditions: z.string().trim().max(500).default(""),
   window: z.enum(WINDOWS),
   windowNote: optionalText(120),
   membershipRequired: z.coerce.boolean(),
-  officialUrl: httpUrl,
+  // Optional: small local shops often have no page; such offers just stay "unverified" until a moderator checks.
+  officialUrl: z.union([httpUrl, z.literal("")]).optional().transform((v) => v || null),
 });
 
 export const submissionSchema = z

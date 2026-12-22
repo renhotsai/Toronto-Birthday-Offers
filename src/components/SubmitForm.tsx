@@ -82,7 +82,7 @@ export function SubmitForm({ lang, brands }: { lang: Locale; brands: BrandOption
       </fieldset>
 
       <fieldset className="card flex flex-col gap-3">
-        <OfferFields lang={lang} value={offer} onChange={setOffer} />
+        <OfferFields lang={lang} value={offer} onChange={setOffer} simple />
       </fieldset>
 
       {error && <p className="text-sm text-accent" role="alert">{error}</p>}

@@ -14,7 +14,7 @@ export default async function UsersPage({ params }: PageProps<"/[lang]/admin/use
   const users = await listUsers(db);
   if (users.length === 0) return <p className="text-sm text-muted">{getDictionary(lang).admin.empty}</p>;
   return (
-    <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+    <ul className="divide-y divide-border rounded-3xl border border-border bg-surface">
       {users.map((u) => (
         <li key={u.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
           <span className="mr-auto">{u.name} <span className="text-muted">{u.email}</span></span>

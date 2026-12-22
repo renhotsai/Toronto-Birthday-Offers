@@ -14,7 +14,7 @@ export function AdminTabs({ lang, counts, isAdmin }: { lang: Locale; counts: Mod
 
   return (
     <nav aria-label={t.admin.tabs} className="-mx-4 overflow-x-auto px-4">
-      <ul className="flex gap-1 border-b border-border">
+      <ul className="flex gap-2">
         {tabs.map((tab) => {
           const href = `/${lang}/admin/${tab.key}`;
           const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -23,7 +23,7 @@ export function AdminTabs({ lang, counts, isAdmin }: { lang: Locale; counts: Mod
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`-mb-px block whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${active ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"}`}
+                className={`block whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium ${active ? "border-accent bg-accent-soft font-bold text-fg" : "border-border bg-surface text-muted hover:border-accent hover:text-fg"}`}
               >
                 {t.admin[tab.key]}
                 {tab.count && <span className="text-muted"> ({counts[tab.count]})</span>}
