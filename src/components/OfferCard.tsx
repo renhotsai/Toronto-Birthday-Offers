@@ -47,7 +47,10 @@ export function OfferCard({
   const title = (zh && offer.titleZh) || offer.title;
   const details = (zh && offer.detailsZh) || offer.details;
   const brand = (
-    <span className="font-bold">{CATEGORY_ICON[offer.category]} {offer.brandName}</span>
+    <span className="flex items-center gap-2 font-bold">
+      <span className="grid size-8 place-items-center rounded-full bg-butter">{CATEGORY_ICON[offer.category]}</span>
+      {offer.brandName}
+    </span>
   );
 
   return (
@@ -59,7 +62,7 @@ export function OfferCard({
           <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">⚠ {t.offer.likelyExpired}</span>
         )}
       </div>
-      <h3 className="text-lg leading-snug font-semibold">{title}</h3>
+      <h3 className="text-lg leading-snug font-bold">{title}</h3>
       <div className="flex flex-wrap gap-1.5">
         <span className="tag">{t.category[offer.category]}</span>
         <span className="tag">{t.window[offer.window]}{offer.windowNote ? ` · ${offer.windowNote}` : ""}</span>
